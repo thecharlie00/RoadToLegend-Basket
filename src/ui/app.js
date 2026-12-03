@@ -144,13 +144,25 @@
 
 
   let jmUnbind = null;
+  // Lienzos 3D persistentes: al repintar, el <canvas> recién creado se sustituye por el anterior, que conserva su
+  // contexto WebGL (crear uno cuesta cientos de ms y deja un fotograma en negro; además el navegador solo permite
+  // unos pocos a la vez). Se copian los atributos visibles del nuevo para que la accesibilidad siga al día.
+  const GL_PAIRS = [['avatarRenderer', 'avatarCanvas'], ['petRenderer', 'petCanvas'], ['sceneRenderer', 'sceneCanvas'], ['liveRenderer', 'liveCanvas'], ['arcadeRenderer', 'arcadeGlCanvas'], ['voxelRenderer', 'voxelCanvas']];
+  function keepCanvas(id, key) {
+    const fresh = doc.getElementById(id), old = ui[key];
+    if (!fresh || !old || fresh === old || old.isConnected || old.id !== id) return fresh;
+    for (const a of ['class', 'role', 'aria-label', 'title', 'data-cat', 'tabindex', 'width', 'height']) { if (fresh.hasAttribute(a)) old.setAttribute(a, fresh.getAttribute(a)); else old.removeAttribute(a); }
+    old.hidden = fresh.hidden;
+    fresh.replaceWith(old);
+    return old;
+  }
+  function releaseCanvases() {
+    for (const [r, c] of GL_PAIRS) if (ui[r] && !(ui[c] && ui[c].isConnected)) { try { ui[r].dispose(); } catch (_) {} ui[r] = null; ui[c] = null; }
+  }
 
   function render() {
-    if (voxelRenderer) { voxelRenderer.dispose(); voxelRenderer = null; voxelCanvas = null; }
-    if (avatarRenderer) { avatarRenderer.dispose(); avatarRenderer = null; avatarCanvas = null; }
-    if (petRenderer) { petRenderer.dispose(); petRenderer = null; petCanvas = null; }
-    if (arcadeRenderer) { arcadeRenderer.dispose(); arcadeRenderer = null; arcadeGlCanvas = null; }
-    if (liveRenderer) { liveRenderer.dispose(); liveRenderer = null; liveCanvas = null; } if (petTimer) { root.clearTimeout(petTimer); petTimer = null; }
+    // Los lienzos 3D sobreviven al repintado (ver keepCanvas): solo se liberan si su pantalla ya no está.
+    if (petTimer) { root.clearTimeout(petTimer); petTimer = null; }
     const active = doc.activeElement;
     const focusId = active && active.id;
     const focusAction = active && active.dataset.action;
@@ -208,6 +220,7 @@
     drawPet();
     if (state.juice && !state.busy) { const q = state.juice; state.juice = null; root.requestAnimationFrame(() => runJuice(q)); }
     drawScene();
+    releaseCanvases();
     deadlineClock();
     if (state.arcade && state.tab === 'arcade' && arcadeRaf == null) arcadeSync();
     if (state.heroShot && heroRaf == null) heroRaf = root.requestAnimationFrame(heroDraw);
@@ -251,7 +264,10 @@
   function requestConfirm(name, el, text) { state.confirm = { name, el: el ? { dataset: Object.assign({}, el.dataset) } : null, text }; }
   async function action(name, el) {
     if (state.busy) return;
-    state.busy = true; state.message = ''; state.messageError = false; render();
+    // El estado «trabajando» (barra y botones apagados) solo se pinta si la acción tarda: antes cada toque repintaba
+    // toda la pantalla dos veces y los botones parpadeaban aunque la acción fuera instantánea.
+    state.busy = true; state.message = ''; state.messageError = false;
+    const busyPaint = root.setTimeout(() => { if (state.busy) render(); }, 160);
     try {
       if (!state.confirmed && ['career-create', 'save-delete', 'save-import', 'career-load'].includes(name)) {
         const occupied = state.slots.some(s => s.slot === state.slot);
@@ -263,7 +279,7 @@
       const run = ACTIONS.exact[name] || (ACTIONS.patterns.find(p => p.test(name)) || {}).run;
       if (run) await run(name, el);
     } catch (err) { notify(errText(err), true); state.lab = state.message; }
-    finally { state.busy = false; }
+    finally { state.busy = false; root.clearTimeout(busyPaint); }
     render(); syncAnimation();
   }
 
@@ -394,7 +410,7 @@
     get NATIONS() { return NATIONS; },
     get NUMBERS() { return NUMBERS; },
     get abbrOf() { return abbrOf; },
-    get acceptCareer() { return acceptCareer; }, get persistSoon() { return persistSoon; }, get persistFlush() { return persistFlush; },
+    get acceptCareer() { return acceptCareer; }, get keepCanvas() { return keepCanvas; }, get persistSoon() { return persistSoon; }, get persistFlush() { return persistFlush; },
     get action() { return action; },
     get animationId() { return animationId; }, set animationId(v) { animationId = v; },
     get arcadeGlCanvas() { return arcadeGlCanvas; }, set arcadeGlCanvas(v) { arcadeGlCanvas = v; },

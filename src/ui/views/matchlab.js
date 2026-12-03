@@ -13,7 +13,7 @@
       const events = m.result.state.events;
       m.frame = Math.max(0, Math.min(m.frame, events.length - 1));
       if (m.view === '3d') {
-        const canvas = doc.getElementById('court3d');
+        const canvas = ui.keepCanvas('court3d', 'voxelCanvas');
         if (!canvas) return;
         try {
           if (!ui.voxelRenderer || ui.voxelCanvas !== canvas) {

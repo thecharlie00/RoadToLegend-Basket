@@ -24,21 +24,35 @@
       const style = c => c ? ` style="background:${esc(c)}"` : '';
       return `<div class="avatar-wrap"><canvas id="me3d" role="img" aria-label="${t('life.me3d', { name: esc(profile.name) })}"></canvas><button class="small-btn celebrate" data-action="celebrate">🎉 ${t('look.celebrate')}</button><div id="me2d" class="me2d" role="img" aria-label="${t('life.me')}" hidden><div class="me-head"${style(eq.accessory)}></div><div class="me-body"${style(eq.jersey)}></div><div class="me-legs"></div><div class="me-shoes"${style(eq.shoes)}></div></div><p class="muted">${t('life.meNote')}</p></div>`;
     }
+    const keepCanvas = (id, key) => ui.keepCanvas(id, key);
+    // Bucle de animación de los modelos 3D: sincronizado con la pantalla (requestAnimationFrame) en vez de setTimeout,
+    // que daba saltos irregulares; a ~30 fps para no gastar batería, una sola cadena por modelo y sin dibujar cuando el
+    // lienzo está fuera de la vista.
+    function frame(key, fn, fps = 30) {
+      const R = ui.rafLoops || (ui.rafLoops = {});
+      if (R[key]) return;
+      const min = 1000 / fps - 3;
+      const step = ts => { if (ts - (R[key + ':t'] || 0) < min) { R[key] = root.requestAnimationFrame(step); return; } R[key] = null; R[key + ':t'] = ts; fn(); };
+      R[key] = root.requestAnimationFrame(step);
+    }
+    const offscreen = c => { const r = c.getBoundingClientRect(); return r.bottom < 0 || r.top > (root.innerHeight || 1e4) || r.width === 0; };
     function drawPet() {
-      const canvas = doc.getElementById('pet3d');
+      const canvas = keepCanvas('pet3d', 'petCanvas');
       const pet = state.career.summary && state.career.summary.pet;
       if (!canvas || !pet) { if (ui.petTimer) { root.clearTimeout(ui.petTimer); ui.petTimer = null; } return; }
       try {
         if (!ui.petRenderer || ui.petCanvas !== canvas) { if (ui.petRenderer) ui.petRenderer.dispose(); ui.petCanvas = canvas; ui.petRenderer = CAA.Voxel.createRenderer(canvas, { onContextLost: () => { ui.petRenderer = null; ui.petCanvas = null; } }); }
         const reduced = CAA.A11Y.reduced(state.settings);
+        if (ui.petDrawn === canvas && !reduced && offscreen(canvas)) { frame('pet', drawPet); return; }
         const club = state.career.summary && state.career.summary.club;
         const now = Date.now(); if (!ui.petPeek || ui.petPeek.src !== pet || now - ui.petPeek.at > 5000) ui.petPeek = { src: pet, at: now, v: CAA.Pet.peek(pet, now) };
         ui.petRenderer.draw(CAA.PetVox.geometry(Object.assign({ stage: CAA.Pet.stageOf(pet) }, ui.petPeek.v), { colorMode: state.settings.colorMode, highContrast: state.settings.highContrast, t: root.performance.now() / 1000, reduced, react: state.petReact, clubColors: CAA.Crest && CAA.Crest.colors && club ? CAA.Crest.colors(club) : null }), 'avatar');
-        if (!reduced && !doc.hidden) { if (ui.petTimer) root.clearTimeout(ui.petTimer); ui.petTimer = root.setTimeout(drawPet, 90); }
+        ui.petDrawn = canvas;
+        if (!reduced && !doc.hidden) frame('pet', drawPet);
       } catch (_) { canvas.hidden = true; }
     }
     function drawScene() {
-      const canvas = doc.getElementById('ev3d');
+      const canvas = keepCanvas('ev3d', 'sceneCanvas');
       if (!canvas || !avatarProfile() || !CAA.Scenes) return;
       try {
         if (!ui.sceneRenderer || ui.sceneCanvas !== canvas) { if (ui.sceneRenderer) ui.sceneRenderer.dispose(); ui.sceneCanvas = canvas; ui.sceneRenderer = CAA.Voxel.createRenderer(canvas, { onContextLost: () => { canvas.hidden = true; ui.sceneRenderer = null; ui.sceneCanvas = null; } }); }
@@ -47,19 +61,21 @@
         if (!reduced && g.camera) { const c = g.camera, dx = c.eye[0] - c.target[0], dz = c.eye[2] - c.target[2], r = Math.hypot(dx, dz), a0 = Math.atan2(dx, dz) + Math.sin(tt * 0.35) * 0.09; g.camera = Object.assign({}, c, { eye: [c.target[0] + Math.sin(a0) * r, c.eye[1] + Math.sin(tt * 0.5) * 0.06, c.target[2] + Math.cos(a0) * r] }); }
         g.light = Object.assign(CAA.Voxel.studioLight(g.camera.eye, g.camera.target), { ambient: 0.5, aoMin: 0.84 }); g.gain = 1.06;
         ui.sceneRenderer.draw(g, g.camera);
-        if (!reduced && !doc.hidden) { if (ui.sceneTimer) root.clearTimeout(ui.sceneTimer); ui.sceneTimer = root.setTimeout(drawScene, 50); }
+        if (!reduced && !doc.hidden) frame('scene', drawScene);
       } catch (_) { canvas.hidden = true; }
     }
     function drawAvatar() {
-      const canvas = doc.getElementById('me3d');
+      const canvas = keepCanvas('me3d', 'avatarCanvas');
       if (!canvas || !avatarProfile()) return;
       const fallback = () => { canvas.hidden = true; const el = doc.getElementById('me2d'); if (el) el.hidden = false; };
       try {
         if (!ui.avatarRenderer || ui.avatarCanvas !== canvas) {
+          if (ui.avatarRenderer) { try { ui.avatarRenderer.dispose(); } catch (_) {} }
           ui.avatarCanvas = canvas;
           ui.avatarRenderer = CAA.Voxel.createRenderer(canvas, { onContextLost: () => { fallback(); ui.avatarRenderer = null; ui.avatarCanvas = null; } });
         }
         // Celebración: al tocar el modelo hace la celebración elegida en «Aspecto» durante 1,6 s.
+        if (ui.avatarDrawn === canvas && !state.celebrate && offscreen(canvas)) { if (!doc.hidden && !CAA.A11Y.reduced(state.settings) && (state.tab === 'life' || state.tab === 'gear')) frame('avatar', drawAvatar); return; }
         const cel = state.celebrate, ph = cel ? (root.performance.now() - cel) / 1600 : 1;
         if (cel && ph >= 1) state.celebrate = null;
         const reduced = CAA.A11Y.reduced(state.settings);
@@ -74,9 +90,8 @@
         const fc = ui.camFocus ? ui.camFocus() : null, rr = fc ? fc.r : 6.4, ty = fc ? fc.y : 1.5;
         const cam = { eye: [Math.sin(a) * rr, ty + (fc ? 0.5 : 1.1), Math.cos(a) * rr], target: [0, ty, 0], fov: 36, near: 0.1, far: 40 };
         g.light = CAA.Voxel.studioLight(cam.eye, cam.target); g.clear = [0.28, 0.3, 0.44]; g.gain = 1.08; g.sky = [[0.5, 0.53, 0.68], [0.33, 0.36, 0.52], [0.2, 0.2, 0.3]]; g.glow = 0.55;
-        ui.avatarRenderer.draw(g, cam);
-        if (!reduced && !doc.hidden && (state.tab === 'life' || state.tab === 'gear') && !state.celebrate) { if (ui.avatarTimer) root.clearTimeout(ui.avatarTimer); ui.avatarTimer = root.setTimeout(drawAvatar, 40); }
-        if (state.celebrate) root.setTimeout(drawAvatar, 60);
+        ui.avatarRenderer.draw(g, cam); ui.avatarDrawn = canvas;
+        if ((!reduced && !doc.hidden && (state.tab === 'life' || state.tab === 'gear')) || state.celebrate) frame('avatar', drawAvatar, state.celebrate ? 60 : 30);
       } catch (_) { fallback(); }
     }
     function renderCromo() {

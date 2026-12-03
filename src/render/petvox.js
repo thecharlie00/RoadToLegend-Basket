@@ -68,7 +68,7 @@
     const hop = asleep || options.reduced ? 0 : react && react.k === 'hop' ? Math.abs(Math.sin((t - react.t0) * 7)) * 0.4 : happy ? Math.abs(Math.sin(t * 3)) * 0.12 : 0;
     const wag = options.reduced || asleep ? 0 : Math.sin(t * (happy ? 12 : 4)) * (happy ? 0.25 : 0.08);
     const add = (x, y, z, sx, sy, sz, color, yaw = 0) => cubes.push({ x, y: y + hop, z, sx, sy, sz, color, yaw });
-    const addStill = (x, y, z, sx, sy, sz, color) => cubes.push({ x, y, z, sx, sy, sz, color, yaw: 0 });
+    const addStill = (x, y, z, sx, sy, sz, color) => cubes.push({ x, y, z, sx, sy, sz, color, yaw: 0, still: true });
     const S = pet.species, shape = sp.shape || 'quad', eq = pet.equipped || {};
 
     // --- fondo de estudio: suelo + dos paredes en esquina (pocos vóxeles, mucho ambiente) ---
@@ -270,6 +270,13 @@
     if ((pet.tricks && ((pet.tricks.dribble || 0) >= 100 || (pet.tricks.fetch || 0) >= 100))) add(0.95, 0.2 + (options.reduced ? 0 : Math.abs(Math.sin(t * 5)) * 0.25), -0.55, 0.3, 0.3, 0.3, 'ball');
 
     extras();
+    // Vida: respira (más lento y hondo dormida) y parpadea cada pocos segundos, como la mascota del fútbol.
+    if (!options.reduced) {
+      const br = asleep ? Math.sin(t * 1.3) * 0.022 : Math.sin(t * 2.4) * 0.012;
+      for (const c of cubes) if (!c.still) { c.y += c.y * br; c.sy *= 1 + br * 0.6; }
+      if (!asleep && (t + (pet.name || '').length * 0.37) % 3.7 < 0.12) for (const c of cubes) if (c.color === 'eye') c.sy = 0.02;
+    }
+    for (const c of cubes) delete c.still;
     const stage = pet.stage || (Pet.stageOf ? Pet.stageOf(pet) : 'adult');
     const K = 1.5 * (STAGE_SCALE[stage] || 1);
     for (const c of cubes) { c.x = c.x * K + 0.3; c.y *= K; c.z *= K; c.sx *= K; c.sy *= K; c.sz *= K; }

@@ -77,7 +77,7 @@
       }
     }
     function drawLive3d(ts) {
-      const canvas = doc.getElementById('live3d'), raw = state.career.state && state.career.state.live;
+      const canvas = ui.keepCanvas('live3d', 'liveCanvas'), raw = state.career.state && state.career.state.live;
       if (!canvas || !raw || state.screen !== 'game' || state.tab !== 'career' || state.liveViewOff) { ui.liveRaf = null; return; }
       try {
         if (!ui.liveRenderer || ui.liveCanvas !== canvas) { ui.liveCanvas = canvas; ui.liveRenderer = CAA.Voxel.createRenderer(canvas, { onContextLost: () => { state.liveViewOff = true; ui.liveRenderer = null; } }); }

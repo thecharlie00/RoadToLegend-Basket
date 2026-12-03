@@ -114,7 +114,8 @@
         : name === 'pet-decor' ? { op: d.op === 'buy' ? 'decorBuy' : 'decorToggle', item: d.item }
         : { op: name === 'pet-buy' ? 'buy' : name === 'pet-supply' ? 'supply' : 'equip', item: d.item };
       config.now = now;
-      const st = state.career.state, out = CAA.Career.petOp(st, config);
+      const st = state.career.state, cash0 = st.life ? st.life.cash : 0, out = CAA.Career.petOp(st, config);
+      if (st.life && Math.abs(st.life.cash - cash0) >= 1) state.juice = (state.juice || []).concat({ k: 'cash', d: st.life.cash - cash0 });
       state.career.summary = Object.assign({}, state.career.summary, { pet: st.pet, life: st.life, hash: st.hash });
       if (ui.persistSoon) ui.persistSoon(); else await acceptCareer({ state: st, summary: state.career.summary });
       const pet = st.pet, key = name === 'pet-contest' ? (out.place === 1 ? 'rewardGood' : 'rewardWasted') : pet && pet.last ? pet.last.key : '';

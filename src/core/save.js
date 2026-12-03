@@ -8,6 +8,9 @@
   const SLOT = /^[a-z0-9][a-z0-9_-]{0,63}$/;
   const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 
+  // Sobres recién creados y ya validados en esta sesión: no hace falta volver a recorrer 1 MB para comprobarlos
+  // (antes cada guardado calculaba la suma de control hasta cinco veces).
+  const trusted = typeof WeakSet === 'function' ? new WeakSet() : null;
   function validSlot(slot) { return typeof slot === 'string' && SLOT.test(slot); }
   function assertSlot(slot) { if (!validSlot(slot)) throw new TypeError('invalid slot identifier'); }
   function checksum(envelope) {
@@ -36,10 +39,12 @@
       rngCounters: meta.rngCounters || {}, packVersions: meta.packVersions || {}, payload
     };
     env.checksum = checksum(env);
-    const validation = validateEnvelope(env);
+    const validation = validateEnvelope(env, { fresh: true });
     if (!validation.ok) throw new TypeError('invalid save: ' + validation.errors.join('; '));
+    if (trusted) trusted.add(env);
     return env;
   }
+  function isTrusted(env) { return !!(trusted && env && typeof env === 'object' && trusted.has(env)); }
   function validateEnvelope(env, options = {}) {
     const errors = [];
     if (!isObject(env)) return { ok: false, errors: ['envelope must be object'] };
@@ -54,7 +59,7 @@
     if (!checkTree(env)) errors.push('unsupported payload values or nesting');
     if (errors.length) return { ok: false, errors };
     if (typeof env.checksum !== 'string') errors.push('checksum required');
-    else if (env.checksum !== checksum(env)) errors.push('checksum mismatch');
+    else if (!options.fresh && env.checksum !== checksum(env)) errors.push('checksum mismatch');
     if (!errors.length && env.payload.career != null && typeof options.careerValidator === 'function') {
       const career = options.careerValidator(env.payload.career);
       if (!career.ok) errors.push.apply(errors, career.errors);
@@ -87,6 +92,6 @@
     if (!v.ok) throw new Error('invalid save: ' + v.errors.join('; '));
     return migrated;
   }
-  CAA.Save = { SCHEMA_VERSION, GAME, MAX_IMPORT_CHARS, validSlot, assertSlot, createEnvelope, validateEnvelope, migrateEnvelope, parseEnvelope, checksum };
+  CAA.Save = { SCHEMA_VERSION, GAME, MAX_IMPORT_CHARS, isTrusted, validSlot, assertSlot, createEnvelope, validateEnvelope, migrateEnvelope, parseEnvelope, checksum };
   if (typeof module !== 'undefined' && module.exports) module.exports = CAA.Save;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

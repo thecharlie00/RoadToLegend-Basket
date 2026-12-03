@@ -18,16 +18,20 @@
   }
   function validator(options) {
     return env => {
+      if (Save.isTrusted && Save.isTrusted(env)) return env; // creado y validado hace un instante
       const result = Save.validateEnvelope(env, options);
       if (!result.ok) throw new Error('invalid save: ' + result.errors.join('; '));
       return env;
     };
   }
   function parse(text, options) { return Save.parseEnvelope(text, options); }
+  // Ficha corta de cada ranura: la lista de partidas ya no abre y comprueba cada partida entera.
+  function metaOf(slot, env) { const c = env.payload && env.payload.career; return JSON.stringify({ slot, careerId: env.careerId, updatedAt: env.updatedAt, year: c && c.year, mode: c && c.mode }); }
+  function readMeta(text, slot) { try { const m = text ? JSON.parse(text) : null; return m && m.slot === slot && typeof m.updatedAt === 'string' ? m : null; } catch (_) { return null; } }
   function createLocalStorageAdapter(storage, options = {}) {
     const ls = storage || root.localStorage;
     if (!ls) throw new Error('localStorage unavailable');
-    const validate = validator(options), enqueue = serial(Promise.resolve());
+    const validate = validator(options), enqueue = serial(Promise.resolve()), written = new Map();
     const key = slot => PREFIX + 'slot.' + slot;
     const get = k => ls.getItem(k), put = (k, v) => ls.setItem(k, v), del = k => ls.removeItem(k);
     async function save(slot, envelope) {
@@ -38,10 +42,13 @@
       put(k + '.journal', JSON.stringify({ slot, stage: 'prepared', at: Date.now() }));
       const old = get(k + '.current');
       if (old) {
-        try { validate(parse(old, options)); put(k + '.backup', old); } catch (_) { /* Preserve the last valid backup. */ }
+        // Lo que escribimos nosotros en esta sesión ya se validó: se copia sin volver a analizarlo.
+        if (written.get(slot) === old) put(k + '.backup', old);
+        else try { validate(parse(old, options)); put(k + '.backup', old); } catch (_) { /* Preserve the last valid backup. */ }
       }
       put(k + '.current', text);
       if (get(k + '.current') !== text) throw new Error('commit verify failed');
+      written.set(slot, text); put(PREFIX + 'meta.' + slot, metaOf(slot, envelope));
       del(PREFIX + 'tomb.' + slot); del(k + '.staging'); del(k + '.journal');
       return envelope;
     }
@@ -62,8 +69,10 @@
       }
       const out = [];
       for (const slot of slots) {
+        const m = readMeta(get(PREFIX + 'meta.' + slot), slot);
+        if (m && get(PREFIX + 'tomb.' + slot) == null) { out.push(m); continue; }
         const env = await load(slot);
-        if (env) out.push({ slot, careerId: env.careerId, updatedAt: env.updatedAt, year: env.payload.career && env.payload.career.year, mode: env.payload.career && env.payload.career.mode });
+        if (env) out.push(JSON.parse(metaOf(slot, env)));
       }
       return out.sort((a, b) => a.slot.localeCompare(b.slot, 'en', { numeric: true }));
     }
@@ -72,6 +81,7 @@
       // Tombstone first: an interrupted deletion must never resurrect a backup.
       put(PREFIX + 'tomb.' + slot, String(Date.now()));
       for (const suffix of SUFFIXES) del(key(slot) + suffix);
+      del(PREFIX + 'meta.' + slot); written.delete(slot);
     }
     const wrap = fn => (...args) => enqueue(() => fn(...args));
     const probe = PREFIX + 'probe';
@@ -117,7 +127,7 @@
         t.onabort = () => reject(failure || t.error || new Error('transaction aborted'));
       });
     }
-    const key = slot => 'slot.' + slot;
+    const key = slot => 'slot.' + slot, written = new Map();
     async function save(slot, envelope) {
       Save.assertSlot(slot); validate(envelope);
       const text = JSON.stringify(envelope);
@@ -125,12 +135,14 @@
         const old = store.get(key(slot) + '.current');
         old.onsuccess = () => {
           if (old.result) {
-            try { validate(parse(old.result, options)); store.put(old.result, key(slot) + '.backup'); } catch (_) {}
+            if (written.get(slot) === old.result) store.put(old.result, key(slot) + '.backup');
+            else try { validate(parse(old.result, options)); store.put(old.result, key(slot) + '.backup'); } catch (_) {}
           }
-          store.put(text, key(slot) + '.current');
+          store.put(text, key(slot) + '.current'); store.put(metaOf(slot, envelope), 'meta.' + slot);
           store.delete(key(slot) + '.staging'); store.delete(key(slot) + '.journal'); store.delete('tomb.' + slot);
         };
       });
+      written.set(slot, text);
       return envelope;
     }
     async function load(slot) {
@@ -150,11 +162,15 @@
     }
     async function list() {
       const keys = await tx('readonly', store => store.getAllKeys());
+      const set = new Set((keys || []).filter(k => typeof k === 'string'));
       const out = [];
-      for (const k of keys || []) {
-        if (typeof k !== 'string' || !k.startsWith('slot.') || !k.endsWith('.current')) continue;
-        const slot = k.slice(5, -8), env = await load(slot);
-        if (env) out.push({ slot, careerId: env.careerId, updatedAt: env.updatedAt, year: env.payload.career && env.payload.career.year, mode: env.payload.career && env.payload.career.mode });
+      for (const k of set) {
+        if (!k.startsWith('slot.') || !k.endsWith('.current')) continue;
+        const slot = k.slice(5, -8);
+        if (set.has('tomb.' + slot)) continue;
+        if (set.has('meta.' + slot)) { const m = readMeta(await tx('readonly', store => { const r = store.get('meta.' + slot); const o = {}; r.onsuccess = () => { o.v = r.result; }; return o; }).then(o => o.v), slot); if (m) { out.push(m); continue; } }
+        const env = await load(slot);
+        if (env) out.push(JSON.parse(metaOf(slot, env)));
       }
       return out.sort((a, b) => a.slot.localeCompare(b.slot, 'en', { numeric: true }));
     }
@@ -163,7 +179,9 @@
       await tx('readwrite', store => {
         store.put(String(Date.now()), 'tomb.' + slot);
         for (const suffix of SUFFIXES) store.delete(key(slot) + suffix);
+        store.delete('meta.' + slot);
       });
+      written.delete(slot);
     }
     async function close() { closed = true; if (dbPromise) { try { (await dbPromise).close(); } catch (_) {} } dbPromise = null; }
     const wrap = fn => (...args) => enqueue(() => fn(...args));

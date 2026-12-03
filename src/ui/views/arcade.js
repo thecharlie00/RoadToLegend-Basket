@@ -92,7 +92,7 @@
         text: { power: t('arcade.cue.power'), rack: t('arcade.cue.rack'), buzzer: t('arcade.cue.buzzer'), beat: t('arcade.cue.beat'), wait: t('arcade.cue.wait'), now: t('arcade.cue.now'), late: t('arcade.cue.late'), attack: t('arcade.cue.attack'), defend: t('arcade.cue.defend') },
         anim, now: ts, label: a.label, labelGood: a.labelGood, flash: a.flash ? Math.max(0, 1 - (ts - (a.anim ? a.anim.start : ts)) / 250) : 0, netKick: anim && anim.made && anim.t > 0.7 ? 1 - (anim.t - 0.7) / 0.3 : 0, hype: Math.min(1, 0.2 + a.streak / 4) };
       const opts = { colorMode: state.settings.colorMode, highContrast: state.settings.highContrast, reducedMotion: CAA.A11Y.reduced(state.settings), jersey: jerseyItem ? jerseyItem.color : null };
-      const gl = doc.getElementById('arcade3d');
+      const gl = ui.keepCanvas('arcade3d', 'arcadeGlCanvas');
       let drawn3d = false;
       if (gl && !state.arcade3dOff) {
         try {
