@@ -24,6 +24,7 @@
     };
     for (const k of ["save-export","save-export-current"]) exact[k] = h1;
     exact["save-preview"] = async (name, el) => {
+      if (!(state.importText || '').trim()) { notify(t('save.pasteFirst'), true); return; }
       const env = CAA.Save.parseEnvelope(state.importText, saveOptions());
       if (env.payload.career) CAA.Career.resume(env.payload.career);
       state.importPreview = env; notify(t('save.validated'));

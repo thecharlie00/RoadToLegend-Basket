@@ -17,6 +17,15 @@
     state.message = text; state.messageError = error;
     if (!error) root.setTimeout(() => { if (state.message === text) { state.message = ''; const el = doc.getElementById('global-status'); if (el) el.textContent = ''; } }, 4500);
   }
+  // Errores para personas: los mensajes técnicos del motor se traducen a una frase clara; los que ya
+  // vienen redactados para el jugador se muestran tal cual.
+  function errText(err) {
+    const raw = String((err && err.message) || err || '').replace(/^Error:\s*/, '').trim();
+    const key = 'err.' + raw.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    if (CAA.I18N.has && CAA.I18N.has(key)) return t(key);
+    if (/^[a-z][a-z0-9 :'_.,-]*$/.test(raw) && !/[áéíóúñ¿¡]/i.test(raw)) { if (root.console) root.console.warn('[action]', raw); return t('err.generic'); }
+    return raw || t('err.generic');
+  }
   function haptic(kind) { try { if (state.settings.vibration && CAA.Haptic) CAA.Haptic.pulse(root, kind); } catch (_) {} }
   function draft(id, value) { return Object.prototype.hasOwnProperty.call(state.drafts, id) ? state.drafts[id] : value; }
 
@@ -82,13 +91,17 @@
   // ===== Armazón tipo "Camino a la Leyenda": arranque, menú, modos, creación por pasos, cromo y barra inferior =====
   const PRIMARY_TABS = ['career', 'life', 'league', 'more'];
   // Orden de navegación para que el panel entre desde el lado correcto al cambiar de pestaña.
-  const TAB_ORDER = ['career', 'life', 'talents', 'gear', 'league', 'movements', 'more', 'editor', 'market', 'club', 'shop', 'look', 'national', 'moments', 'history', 'guide', 'world', 'match', 'save', 'settings', 'lab', 'arcade'];
+  const TAB_ORDER = ['career', 'life', 'talents', 'gear', 'stats', 'train', 'offcourt', 'trophies', 'league', 'movements', 'more', 'editor', 'market', 'club', 'shop', 'look', 'national', 'moments', 'history', 'guide', 'world', 'match', 'save', 'settings', 'lab', 'arcade'];
   function tabDir(from, to) {
     const a = TAB_ORDER.indexOf(from), b = TAB_ORDER.indexOf(to);
     if (a < 0 || b < 0 || a === b) return 'fwd';
     return b > a ? 'fwd' : 'back';
   }
-  const SECONDARY_TABS = ['jugada', 'match', 'world', 'save', 'lab', 'settings', 'arcade', 'guide', 'history', 'shop', 'look', 'club', 'national', 'editor', 'moments', 'market'];
+  const SECONDARY_TABS = ['jugada', 'match', 'world', 'save', 'lab', 'settings', 'arcade', 'guide', 'history', 'shop', 'look', 'club', 'national', 'editor', 'moments', 'market', 'talents', 'gear', 'stats', 'train', 'offcourt', 'trophies'];
+  // A dónde vuelve «‹ Atrás» (y el botón atrás del móvil) desde cada pantalla secundaria.
+  const PARENT = { lab: 'settings', world: 'settings', arcade: 'train', talents: 'life', gear: 'life', stats: 'life', train: 'life', offcourt: 'life', trophies: 'life', look: 'life', shop: 'gear' };
+  const parentOf = tab => PARENT[tab] || 'more';
+  const LIFE_TABS = ['arcade', 'talents', 'gear', 'stats', 'train', 'offcourt', 'trophies', 'look', 'shop'];
   const NATIONS = Array.from(new Set(['ES', 'US', 'FR', 'DE', 'IT', 'TR', 'GR', 'AR', 'BR', 'AU', 'CA', 'LT', 'RS', 'CN', 'JP', 'KR', 'PH', 'ZA', 'NG', 'SN', 'MX', 'PL', 'HR', 'CZ', 'BE', 'NL', 'PT', 'HU', 'UY', 'VE', 'PR', 'NZ', 'EG', 'MA', 'ID', 'TW', 'LB'].concat(Object.keys(CAA.LeagueCatalog.COUNTRIES).filter(c => c !== 'AF' && c !== 'FJ'), ['FJ'])));
   const NUMBERS = [0, 3, 7, 8, 11, 13, 23, 24, 30, 33, 34, 77];
   const TALENT = { promise: 50, gem: 55, chosen: 60 };
@@ -142,7 +155,10 @@
     const focusId = active && active.id;
     const focusAction = active && active.dataset.action;
     const focusData = active ? Object.assign({}, active.dataset) : {};
-    const openDetails = Array.from(doc.querySelectorAll('details')).map(d => d.open);
+    // Desplegables abiertos: se recuerdan por pantalla y por título (antes, por posición, y uno abierto en
+    // una pantalla abría el que ocupaba el mismo sitio en otra).
+    const where = state.screen + '|' + state.tab, detKey = d => { const sm = d.querySelector('summary'); return sm ? sm.textContent.trim() : ''; };
+    const openDetails = ui.lastWhere === where ? new Map(Array.from(doc.querySelectorAll('details')).map(d => [detKey(d), d.open])) : new Map();
     doc.documentElement.lang = CAA.I18N.getLocale();
     const status = `<div id="global-status" role="status" aria-live="polite" aria-atomic="true" class="${state.messageError ? 'bad' : 'muted'}">${esc(state.message || (state.busy ? t('status.working') : ''))}</div>`;
     const confirm = state.confirm ? `<section class="panel confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-description"><h2 id="confirm-title">${t('confirm.title')}</h2><p id="confirm-description">${esc(state.confirm.text)}</p><div class="row"><button id="confirm-cancel" data-action="confirm-cancel">${t('confirm.cancel')}</button><button data-action="confirm-yes" class="danger">${t('confirm.yes')}</button></div></section>` : '';
@@ -156,13 +172,13 @@
       doc.getElementById('app').innerHTML = `${rail}<a class="skip-link" href="#panel">${t('a11y.skip')}</a>${confirm}${renderBoot()}${status}`;
     } else {
       const tab = state.tab;
-      const body = tab === 'career' ? renderHome() : tab === 'life' ? renderMe() : tab === 'talents' ? ui.renderTalents() : tab === 'gear' ? ui.renderGear() : tab === 'league' ? renderLeague() : tab === 'more' ? renderMore() : tab === 'jugada' ? renderJugadaCampaign() : tab === 'world' ? renderWorld() : tab === 'match' ? renderMatch() : tab === 'save' ? renderSave() : tab === 'lab' ? renderLab() : tab === 'arcade' ? renderArcade() : tab === 'guide' ? renderGuide() : tab === 'history' ? renderHistory() : tab === 'moments' ? renderMoments() : tab === 'editor' ? renderEditor() : tab === 'club' ? renderClub() : tab === 'market' ? renderMarket() : tab === 'national' ? renderNational() : tab === 'shop' ? renderShop() : tab === 'look' ? renderLook() : renderSettings();
-      const sel = PRIMARY_TABS.includes(tab) ? tab : tab === 'arcade' || tab === 'talents' || tab === 'gear' ? 'life' : 'more';
+      const body = tab === 'career' ? renderHome() : tab === 'life' ? renderMe() : tab === 'talents' ? ui.renderTalents() : tab === 'gear' ? ui.renderGear() : tab === 'stats' ? ui.renderMeStats() : tab === 'train' ? ui.renderMeTrain() : tab === 'offcourt' ? ui.renderMeOffcourt() : tab === 'trophies' ? ui.renderMeTrophies() : tab === 'league' ? renderLeague() : tab === 'more' ? renderMore() : tab === 'jugada' ? renderJugadaCampaign() : tab === 'world' ? renderWorld() : tab === 'match' ? renderMatch() : tab === 'save' ? renderSave() : tab === 'lab' ? renderLab() : tab === 'arcade' ? renderArcade() : tab === 'guide' ? renderGuide() : tab === 'history' ? renderHistory() : tab === 'moments' ? renderMoments() : tab === 'editor' ? renderEditor() : tab === 'club' ? renderClub() : tab === 'market' ? renderMarket() : tab === 'national' ? renderNational() : tab === 'shop' ? renderShop() : tab === 'look' ? renderLook() : renderSettings();
+      const sel = PRIMARY_TABS.includes(tab) ? tab : LIFE_TABS.includes(tab) ? 'life' : 'more';
       const icons = { career: CAA.Icons.svg('career'), life: CAA.Icons.svg('life'), league: CAA.Icons.svg('league'), more: CAA.Icons.svg('more') };
       doc.getElementById('app').innerHTML = `${rail}<a class="skip-link" href="#panel">${t('a11y.skip')}</a>${renderCromo()}
       ${storage && !storage.persistent ? `<p class="bad">${t('save.memoryWarning')}</p>` : ''}${status}
       ${state.saveError && state.career.state ? `<div class="row"><button data-action="save-export-current">${t('save.exportCurrent')}</button></div>` : ''}${confirm}
-      <main id="panel" role="tabpanel" aria-labelledby="tab-${sel}" tabindex="-1">${SECONDARY_TABS.includes(tab) ? `<button class="back" data-tab="${tab === 'arcade' ? 'life' : 'more'}">‹ ${t(tab === 'arcade' ? 'nav.life' : 'nav.more')}</button>` : ''}${body}</main>
+      <main id="panel" role="tabpanel" aria-labelledby="tab-${sel}" tabindex="-1">${SECONDARY_TABS.includes(tab) ? `<button class="back" data-tab="${parentOf(tab)}">‹ ${t(PRIMARY_TABS.includes(parentOf(tab)) ? 'nav.' + parentOf(tab) : 'back.' + parentOf(tab))}</button>` : ''}${body}</main>
       ${renderCoach()}${renderJm()}${renderRate()}<footer class="dock">${renderActionBar()}<nav role="tablist" aria-label="${t('a11y.sections')}">${PRIMARY_TABS.map(x => `<button id="tab-${x}" role="tab" aria-controls="panel" aria-selected="${sel === x}" tabindex="${sel === x ? 0 : -1}" data-tab="${x}"><span aria-hidden="true">${icons[x]}</span>${t('nav.' + x)}</button>`).join('')}</nav></footer>`;
     }
     const appEl = doc.getElementById('app');
@@ -175,7 +191,8 @@
     for (const child of appEl.children) child.inert = (!!state.confirm && !child.classList.contains('confirm') && child.id !== 'global-status') || (!state.confirm && !!coachStep() && child.id !== 'coach' && child.id !== 'global-status') || (!state.confirm && !!state.jmPanel && child.id !== 'jm' && child.id !== 'global-status') || (!state.confirm && !state.jmPanel && !!state.rate && child.id !== 'rate' && child.id !== 'global-status');
     doc.querySelectorAll('[data-action]').forEach(b => { b.disabled = state.busy || b.disabled || !!state.confirm; });
     if (state.confirm) doc.querySelectorAll('.confirm button').forEach(b => { b.disabled = false; });
-    doc.querySelectorAll('details').forEach((d, i) => { if (openDetails[i] !== undefined) d.open = openDetails[i]; });
+    ui.lastWhere = state.screen + '|' + state.tab;
+    doc.querySelectorAll('details').forEach(d => { const k = detKey(d); if (openDetails.has(k)) d.open = openDetails.get(k); });
     let restore = focusId && doc.getElementById(focusId);
     if (!restore && focusAction) restore = Array.from(doc.querySelectorAll('[data-action]')).find(b => b.dataset.action === focusAction && Object.keys(focusData).every(k => b.dataset[k] === focusData[k]));
     if (state.confirm) restore = doc.getElementById('confirm-cancel');
@@ -238,7 +255,7 @@
       state.confirmed = false;
       const run = ACTIONS.exact[name] || (ACTIONS.patterns.find(p => p.test(name)) || {}).run;
       if (run) await run(name, el);
-    } catch (err) { notify(t('status.error') + ': ' + err.message, true); state.lab = state.message; }
+    } catch (err) { notify(errText(err), true); state.lab = state.message; }
     finally { state.busy = false; }
     render(); syncAnimation();
   }
@@ -359,7 +376,7 @@
       if (state.screen === 'create') { if (state.wizard.step > 1) state.wizard.step--; else state.screen = state.career.eraYear ? 'eras' : 'modes'; render(); return true; }
       if (state.screen === 'eras') { state.screen = 'modes'; render(); return true; }
       if (state.screen === 'modes') { state.screen = 'menu'; render(); return true; }
-      if (state.screen === 'game') { if (SECONDARY_TABS.includes(state.tab)) state.tab = 'more'; else if (state.tab !== 'career') state.tab = 'career'; else state.screen = 'menu'; state.match.playing = false; render(); syncAnimation(); return true; }
+      if (state.screen === 'game') { if (SECONDARY_TABS.includes(state.tab)) state.tab = parentOf(state.tab); else if (state.tab !== 'career') state.tab = 'career'; else state.screen = 'menu'; state.match.playing = false; render(); syncAnimation(); return true; }
       return false; } };
   }
   function start() { init().catch(err => { const el = doc.getElementById('app'); if (el) { el.textContent = 'No se pudo iniciar / Could not start: ' + err.message; el.setAttribute('role', 'alert'); } }); }

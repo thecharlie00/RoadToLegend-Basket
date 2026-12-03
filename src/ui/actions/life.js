@@ -90,7 +90,7 @@
     exact["arcade-diff"] = async (name, el) => { state.arcadeDiff = el.dataset.diff; };
     exact["arcade-release"] = async (name, el) => { state.busy = false; arcadeRelease(); return; };
     exact["arcade-cancel"] = async (name, el) => {
-      const res = await ui.worker.send('career.arcade', { state: state.career.state, cancel: true }); await acceptCareer(res); state.arcade = null; if (state.tab === 'arcade') state.tab = 'life';
+      const res = await ui.worker.send('career.arcade', { state: state.career.state, cancel: true }); await acceptCareer(res); state.arcade = null; if (state.tab === 'arcade') state.tab = 'train';
     };
     patterns.push({ test: name => name.startsWith('pet-'), run: async (name, el) => {
       if (!state.career.state) throw new Error(t('career.empty'));

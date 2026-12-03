@@ -31,6 +31,8 @@
   }
   function missingKeys() { return Array.from(missing).sort(); }
 
-  CAA.I18N = { init, setLocale, getLocale, t, missingKeys };
+  // ¿Existe la clave? (sin apuntarla como texto que falta)
+  function has(key) { return ['es', 'en', locale].some(l => dicts[l] && Object.prototype.hasOwnProperty.call(dicts[l], key)); }
+  CAA.I18N = { init, setLocale, getLocale, t, missingKeys, has };
   if (typeof module !== 'undefined' && module.exports) module.exports = CAA.I18N;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

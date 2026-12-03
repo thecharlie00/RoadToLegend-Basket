@@ -35,14 +35,15 @@
       const s = state.career.summary, r = s.rpg; if (!r) return '';
       const coach = r.role === 'coach';
       const bonus = Object.entries(r.attrs);
-      const trees = r.trees.map(tr => `<section class="card rpg-tree"><div class="guide-head"><h3>${ICON[tr.id] || '★'} ${t('rpg.tree.' + tr.id)}</h3><span class="tag">${t('rpg.spent', { n: tr.spent })}</span></div>
+      // Árboles plegados: se ve la lista de árboles con sus puntos y se abre el que interesa.
+      const trees = r.trees.map(tr => `<details class="card rpg-tree"><summary><span class="rpg-sum">${ICON[tr.id] || '★'} ${t('rpg.tree.' + tr.id)}</span><span class="tag${tr.perks.some(p => p.can.ok) ? ' led' : ''}">${t('rpg.spent', { n: tr.spent })}</span></summary>
         <p class="muted small">${t('rpg.treeDesc.' + (coach ? 'c.' : 'p.') + tr.id)}</p>
         <ol class="rpg-perks">${tr.perks.map(p => {
           const full = p.rank >= p.max, can = p.can.ok;
           return `<li class="rpg-perk tier-${p.tier}${p.sig ? ' sig' : ''}${p.rank ? ' has' : ''}${full ? ' full' : ''}">
             <div><b>${p.sig ? '✦ ' : ''}${t('rpg.perk.' + p.id)}</b> <span class="rpg-pips" aria-label="${esc(t('rpg.rank', { n: p.rank, max: p.max }))}">${'●'.repeat(p.rank)}${'○'.repeat(p.max - p.rank)}</span>
               <small class="rpg-fx">${esc(fxText(p))}</small>${!can && !full ? `<small class="muted">🔒 ${esc(lockText(p.can))}</small>` : ''}</div>
-            <button class="small-btn" data-action="talent-buy" data-id="${p.id}" ${can ? '' : 'disabled'} aria-label="${esc(t('rpg.buyLabel', { name: t('rpg.perk.' + p.id) }))}">${full ? '✓' : '+1'}</button></li>`; }).join('')}</ol></section>`).join('');
+            <button class="small-btn" data-action="talent-buy" data-id="${p.id}" ${can ? '' : 'disabled'} aria-label="${esc(t('rpg.buyLabel', { name: t('rpg.perk.' + p.id) }))}">${full ? '✓' : '+1'}</button></li>`; }).join('')}</ol></details>`).join('');
       return `<section class="card rpg-head"><span class="eyebrow">${t(coach ? 'rpg.kickerCoach' : 'rpg.kickerPlayer')}</span><h2>${t('rpg.title')}</h2>
           <p>${t(coach ? 'rpg.desc.coach' : 'rpg.desc.player')}</p>
           <div class="kv"><span>${t('rpg.levelK')}</span><b>${r.level}/${r.levelMax}</b><span>${t('rpg.pointsK')}</span><b>${r.points}</b><span>${t('rpg.sigsK')}</span><b>${r.sigs}/${r.sigMax}</b><span>${t('rpg.totalK')}</span><b>${r.total.toLocaleString(CAA.I18N.getLocale())}</b></div>

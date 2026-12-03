@@ -22,6 +22,13 @@
       const res = await ui.worker.send('career.edit', { state: state.career.state, config: { op: el.dataset.op, id: el.dataset.id, name: value } });
       await acceptCareer(res); for (const k of Object.keys(state.drafts)) if (/^ed-/.test(k)) delete state.drafts[k]; notify(t('ed.saved'));
     };
+    exact["ed-save-all"] = async () => {
+      const changed = [...doc.querySelectorAll('input[data-ed]')].map(inp => ({ op: inp.dataset.ed, id: inp.dataset.id, name: (Object.prototype.hasOwnProperty.call(state.drafts, inp.id) ? state.drafts[inp.id] : inp.value).trim(), orig: inp.dataset.orig })).filter(x => x.name && x.name !== x.orig);
+      if (!changed.length) { notify(t('ed.nothing')); return; }
+      for (const x of changed) { const res = await ui.worker.send('career.edit', { state: state.career.state, config: { op: x.op, id: x.id, name: x.name } }); await acceptCareer(res); }
+      for (const k of Object.keys(state.drafts)) if (/^ed-/.test(k)) delete state.drafts[k];
+      notify(t('ed.savedN', { n: changed.length }));
+    };
     exact["sim-season"] = async (name, el) => {
       const res = await ui.worker.send('career.simSeason', { state: state.career.state });
       await acceptCareer(res); state.tab = 'career'; notify(t('more.simDone'));

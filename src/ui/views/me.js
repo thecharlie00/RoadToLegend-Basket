@@ -131,7 +131,9 @@
       const row = g => `<tr class="${g.won ? '' : 'loss'}"><td>${g.po ? '🏆 ' : ''}${t(g.home ? 'home.vsHome' : 'home.vsAway', { team: esc(g.opp) })}</td><td class="num ${g.won ? 'ok' : 'bad'}">${t(g.won ? 'home.w' : 'home.l')} ${g.score[0]}–${g.score[1]}</td>${s.player ? (g.dnp ? `<td class="num muted" colspan="5">${t('book.dnp')}</td>` : `<td class="num">${g.min}</td><td class="num"><b>${g.pts}</b></td><td class="num">${g.reb}</td><td class="num">${g.ast}</td><td class="num">${g.fgm}/${g.fga}</td>`) : `<td>${g.top ? esc(g.top) + ' · ' + g.topPts : ''}</td>`}</tr>`;
       const head = s.player ? `<th class="num">${t('stat.min')}</th><th class="num">${t('stat.pts')}</th><th class="num">${t('stat.reb')}</th><th class="num">${t('stat.ast')}</th><th class="num">${t('book.fg')}</th>` : `<th>${t('book.topScorer')}</th>`;
       const log = b.log.slice().reverse(), first = log.slice(0, 8), rest = log.slice(8);
-      const table = list => `<div class="table-scroll compact" tabindex="0" role="region" aria-label="${t('book.log')}"><table><thead><tr><th>${t('book.rival')}</th><th class="num">${t('book.result')}</th>${head}</tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
+      // Lista de partidos legible en móvil: resultado y rival en una línea, tus números en otra.
+      const table = list => `<ul class="glog" aria-label="${t('book.log')}">${list.map(g => `<li class="${g.won ? 'w' : 'l'}"><span class="glog-r">${g.po ? '🏆 ' : ''}<b class="${g.won ? 'ok' : 'bad'}">${t(g.won ? 'home.w' : 'home.l')} ${g.score[0]}–${g.score[1]}</b> <span class="glog-o">${t(g.home ? 'home.vsHome' : 'home.vsAway', { team: esc(g.opp) })}</span></span>
+        <small class="glog-s">${s.player ? (g.dnp ? t('book.dnp') : `<b>${g.pts}</b> ${t('stat.pts')} · ${g.reb} ${t('stat.reb')} · ${g.ast} ${t('stat.ast')} · ${g.fgm}/${g.fga} ${t('book.fg')} · ${g.min} ${t('stat.min')}`) : (g.top ? `${esc(g.top)} · ${g.topPts} ${t('stat.pts')}` : '')}</small></li>`).join('')}</ul>`;
       const best = s.player ? log.filter(g => !g.dnp).sort((a, c) => c.pts - a.pts)[0] : null;
       const logCard = `<section class="card"><div class="guide-head"><h3>${t('book.log')}</h3><span class="tag">${t('book.games', { n: log.length })}</span></div>
         ${log.length ? table(first) + (rest.length ? `<details><summary>${t('book.more', { n: rest.length })}</summary>${table(rest)}</details>` : '') : `<p class="muted small">${t('book.empty')}</p>`}
@@ -145,8 +147,8 @@
     function attrHelp() {
       return `<details class="attr-help"><summary>${t('attrh.title')}</summary><p class="muted small">${t('attrh.intro')}</p><dl>${ATTR_GROUPS.map(([, keys]) => keys.map(k => `<dt>${t('attr.' + k)}</dt><dd>${t('attrh.' + k)}</dd>`).join('')).join('')}</dl></details>`;
     }
-    function renderMe() {
-      if (!hasCareer()) return ui.renderHome();
+    // Las piezas de YO; la portada de YO enseña solo la ficha y un índice, y cada apartado tiene su pantalla.
+    function meParts() {
       const s = state.career.summary, life = s.life || { achievements: [], owned: [], equipment: {}, counters: {}, press: [] };
       const packs = CAA.Content.packs();
       const p = s.player;
@@ -154,13 +156,13 @@
       const hero = p ? playerCard(s, p) : `<section class="card me-hero">${avatarHtml()}<div><h2>${esc(p ? p.name : s.coach.name)}</h2>
         ${p ? `<p class="muted">${t('pos.' + p.pos)} · ${t('career.archetype.' + p.archetype)} · ${t(p.handedness === 'left' ? 'career.left' : 'career.right')}</p>
         <div class="kv"><span>${t('me.ovr')}</span><b>${p.ovr}</b><span>${t('me.pot')}</span><b>${potLow}–${potHigh}</b><span>${t('me.height')}</span><b>${p.height} cm</b><span>${t('me.wingspan')}</span><b>${p.wingspan} cm</b><span>${t('me.weight')}</span><b>${p.weight} kg</b><span>${t('career.nationality')}</span><b>${flag(p.nationality)} ${esc(nationName(p.nationality))}</b></div>`
-        : `<p class="muted">${t('cromo.coachRole')} · ${esc(s.club.name)}</p><div class="kv"><span>${t('meter.morale')}</span><b>${s.coach.morale}</b><span>${t('meter.board')}</span><b>${s.coach.trust}</b></div>`}</div></section>`;
+        : `<p class="muted">${t('cromo.coachRole')} · ${esc(s.club.name)}</p><div class="kv"><span>${t('meter.morale')}</span><b>${Math.round(s.coach.morale)}</b><span>${t('meter.board')}</span><b>${Math.round(s.coach.trust)}</b></div>`}</div></section>`;
       const brand = life.sponsor ? t('sponsor.' + life.sponsor) : t('me.noSponsor');
       const offcourt = `<section class="card"><h3>${t('me.offcourt')}</h3><div class="kv"><span>${t('me.agent')}</span><b>${t(life.agent ? 'agent.' + life.agent : 'me.noAgent')}</b><span>${t('me.sponsor')}</span><b>${esc(brand)}</b><span>${t('meter.fame')}</span><b>${life.fame || 0}</b><span>${t('life.cash')}</span><b>${(life.cash || 0).toLocaleString(CAA.I18N.getLocale())}</b><span>${t('life.style')}</span><b>${life.style}</b></div></section>`;
       const attrs = p ? `<section class="card"><h3>${t('me.attributes')}</h3><div class="attr-groups">${ATTR_GROUPS.map(([g, keys]) => `<div><h4 class="eyebrow">${t('attrg.' + g)}</h4>${keys.map(k => bar(t('attr.' + k), p.attrs[k])).join('')}</div>`).join('')}</div>${attrHelp()}</section>` : '';
       const st = p ? p.stats : null;
       const stats = p ? `<section class="card"><h3>${t('me.season')}</h3><div class="statline">${[['gp', st.gp], ['min', (st.min / Math.max(1, st.gp)).toFixed(1)], ['pts', (st.pts / Math.max(1, st.gp)).toFixed(1)], ['reb', (st.reb / Math.max(1, st.gp)).toFixed(1)], ['ast', (st.ast / Math.max(1, st.gp)).toFixed(1)], ['stl', (st.stl / Math.max(1, st.gp)).toFixed(1)], ['blk', (st.blk / Math.max(1, st.gp)).toFixed(1)]].map(([k, v]) => `<div><b>${v}</b><small>${t('stat.' + k)}</small></div>`).join('')}</div>
-        <p class="muted small">${p.contract ? t('me.contract', { salary: p.contract.salary.toLocaleString(CAA.I18N.getLocale()), years: p.contract.years }) : t('me.noContract')}</p></section>` : '';
+        <p class="muted small">${p.contract ? t('me.contract', { salary: p.contract.salary.toLocaleString(CAA.I18N.getLocale()), years: ui.seasonsTxt(p.contract.years) }) : t('me.noContract')}</p></section>` : '';
       const petCard = renderPet(s);
       const fm = s.family;
       const famCard = fm && (fm.partner || fm.children.length || fm.legends.length) ? `<section class="card family"><h3>${t('fam.title')}</h3>
@@ -183,21 +185,60 @@
       const all = packs.achievements.achievements.filter(a => !a.mode || a.mode === 'any' || a.mode === s.mode), unlocked = all.filter(a => life.achievements.includes(a.id)).length;
       const trophies = `<section class="card"><div class="guide-head"><h3>${t('me.trophies')}</h3><span class="tag led">${unlocked}/${all.length}</span></div>${CAA.PlayGames.available(root) ? `<button class="small-btn" data-action="pgs-show">${t('pgs.show')}</button>` : ''}<ul class="trophies" tabindex="0" aria-label="${t('me.trophies')}">${all.map(a => { const ok = life.achievements.includes(a.id); return `<li class="${ok ? 'ok' : 'locked'}"><span aria-hidden="true">${ok ? '🏆' : '🔒'}</span><span><b>${esc(loc(a.title))}</b><small>${esc(t('ach.' + a.metric, { n: a.threshold.toLocaleString(CAA.I18N.getLocale()) }))}</small></span></li>`; }).join('')}</ul></section>`;
       const press = (life.press || []).length ? `<section class="card"><h3>${t('life.press')}</h3><ul class="news">${life.press.slice().reverse().map(x => `<li>📰 ${esc(pick(x))}</li>`).join('')}</ul></section>` : '';
-      // Simplificado: arriba lo esencial; el resto, plegado con un título claro.
-      const fold = (key, html) => html ? `<details class="card more-week"><summary>${t(key)}</summary>${html}</details>` : '';
-      const pet = s.pet ? petCard : fold('pet.title', petCard);
-      const book = bookCards(s), talents = (ui.gearCard ? ui.gearCard(s) : '') + (ui.talentsCard ? ui.talentsCard(s) : '');
-      if (s.squad) return hero + talents + coachCards + fold('book.log', book) + famCard + pet + fold('arcade.title', minis) + fold('me.offcourt', offcourt) + fold('more.shop', shop) + fold('me.trophies', trophies) + fold('life.press', press);
-      return hero + talents + famCard + pet + fold('arcade.title', minis) + fold('me.attributes', attrs) + fold('me.season', stats) + fold('book.title', book) + fold('me.practice', practice) + fold('me.offcourt', offcourt) + fold('more.shop', shop) + fold('me.trophies', trophies) + fold('life.press', press);
+      return { s, p, life, hero, attrs, stats, book: bookCards(s), practice, minis, offcourt, famCard, petCard, trophies, press, coachCards, unlocked, total: all.length };
+    }
+    // Portada de YO (diseño simplificado): tu ficha arriba y un índice corto con lo que hay dentro de cada
+    // apartado. Nada de muros de tarjetas: cada cosa vive en su pantalla y se llega en un toque.
+    function renderMe() {
+      if (!hasCareer()) return ui.renderHome();
+      const P = meParts(), s = P.s, p = P.p, life = P.life, g = s.gear, r = s.rpg;
+      const row = (tab, ico, title, sub, badge) => `<button class="row-link me-row" data-tab="${tab}"><span class="ico" aria-hidden="true">${CAA.Icons.svg(ico)}</span><span><b>${title}</b><small>${esc(sub)}</small></span>${badge ? `<span class="tag led">${esc(badge)}</span>` : '<span aria-hidden="true">›</span>'}</button>`;
+      const per = (v, gp) => (v / Math.max(1, gp)).toFixed(1);
+      const statSub = p && p.stats && p.stats.gp ? t('me.hub.statsSub', { pts: per(p.stats.pts, p.stats.gp), reb: per(p.stats.reb, p.stats.gp), ast: per(p.stats.ast, p.stats.gp) }) : s.club ? t('me.hub.recordSub', { w: s.club.wins, l: s.club.losses }) : t('me.hub.statsEmpty');
+      const fam = s.family, lifeSub = [fam && fam.partner ? fam.partner.name : null, s.pet ? s.pet.name : null, t('me.hub.fame', { n: life.fame || 0 })].filter(Boolean).join(' · ');
+      const pend = life.pendingArcade || life.pendingPractice;
+      const rows = [
+        r ? row('talents', 'star', t('rpg.title'), t('me.hub.talentsSub', { lvl: r.level }), r.points ? t('rpg.points', { n: r.points }) : '') : '',
+        row('stats', 'league', t(p ? 'me.hub.stats' : 'book.log'), statSub, ''),
+        row('train', p ? 'three' : 'ball', t(p ? 'me.hub.train' : 'arcade.title'), t(p ? 'me.hub.trainSub' : 'me.hub.minisSub'), pend ? t('me.hub.pending') : ''),
+        row('offcourt', 'home', t('me.hub.life'), lifeSub, ''),
+        row('trophies', 'trophy', t('me.trophies'), t('me.hub.trophiesSub', { n: P.unlocked, total: P.total }), ''),
+        row('look', 'palette', t('more.look'), t('me.hub.lookSub'), '')
+      ].join('');
+      // El vestidor va con sus iconos de vóxeles (como en el fútbol); el resto, como un índice.
+      return P.hero + (g && ui.gearCard ? ui.gearCard(s) : '') + (P.coachCards || '') + `<nav class="card me-hub" aria-label="${t('nav.life')}">${rows}</nav>`;
+    }
+    // Pantallas de YO.
+    function renderMeStats() {
+      if (!hasCareer()) return ui.renderHome();
+      const P = meParts();
+      return (P.stats || '') + (P.attrs || '') + P.book;
+    }
+    function renderMeTrain() {
+      if (!hasCareer()) return ui.renderHome();
+      const P = meParts();
+      return P.minis + (P.p ? `<details class="card more-week"><summary>${t('me.practice')}</summary>${P.practice}</details>` : '');
+    }
+    function renderMeOffcourt() {
+      if (!hasCareer()) return ui.renderHome();
+      const P = meParts();
+      return P.offcourt + (P.famCard || '') + (P.petCard || '') + (P.press || '');
+    }
+    function renderMeTrophies() {
+      if (!hasCareer()) return ui.renderHome();
+      return meParts().trophies;
     }
     function renderSquad(s) {
       const sq = s.squad;
       const pick = state.coachPick && state.coachPick.career === s.careerId ? state.coachPick.ids : sq.starters;
-      const rows = sq.roster.map(p => { const on = pick.includes(p.id); return `<tr class="${on ? 'me' : ''}"><td><button class="starter ${on ? 'on' : ''}" data-action="coach-starter" data-id="${esc(p.id)}" aria-pressed="${on}" aria-label="${t(on ? 'coach.removeStarter' : 'coach.addStarter', { name: esc(p.name) })}">${on ? '★' : '☆'}</button></td><td>${face(p)} ${esc(p.name)}${p.injury ? ` <span class="bad small">+${p.injury}</span>` : ''}</td><td>${esc(p.pos)}</td><td>${p.ovr}</td><td>${p.age}</td><td class="${p.morale < 40 ? 'bad' : ''}">${p.morale}</td><td class="${p.load > 60 ? 'bad' : ''}">${p.load}</td></tr>`; }).join('');
+      // Plantilla como lista legible en móvil (antes, una tabla de 7 columnas que partía los nombres).
+      const rows = sq.roster.map(p => { const on = pick.includes(p.id); return `<li class="sq-row${on ? ' on' : ''}"><button class="starter ${on ? 'on' : ''}" data-action="coach-starter" data-id="${esc(p.id)}" aria-pressed="${on}" aria-label="${t(on ? 'coach.removeStarter' : 'coach.addStarter', { name: esc(p.name) })}">${on ? '★' : '☆'}</button>
+        <span class="sq-main"><b>${face(p)} ${esc(p.name)}</b><small>${esc(p.pos)} · ${t('me.ovr')} ${p.ovr} · ${t('coach.ageN', { n: p.age })}${p.injury ? ` · <span class="bad">${t('coach.injuredN', { n: p.injury })}</span>` : ''}</small></span>
+        <span class="sq-m"><small class="${p.morale < 40 ? 'bad' : ''}" title="${t('meter.morale')}">😊 ${p.morale}</small><small class="${p.load > 60 ? 'bad' : ''}" title="${t('effect.load')}">⚡ ${p.load}</small></span></li>`; }).join('');
       const changed = JSON.stringify(pick.slice().sort()) !== JSON.stringify(sq.starters.slice().sort());
       const tac = (k, vals) => `<div class="seg" role="group" aria-label="${t('coach.' + k)}">${vals.map(v => `<button data-action="coach-tactic" data-k="${k}" data-v="${v}" aria-pressed="${sq.tactic[k] === v}">${t('coach.' + k + '.' + v)}</button>`).join('')}</div>`;
       return `<section class="card"><div class="guide-head"><h3>${t('coach.squad')}</h3><span class="tag ${pick.length === 5 ? 'led' : ''}">${t('coach.starters', { n: pick.length })}</span></div>
-        <div class="table-scroll compact" tabindex="0" role="region" aria-label="${t('coach.squad')}"><table><thead><tr><th><span class="sr-only">${t('coach.starter')}</span></th><th>${t('live.col.player')}</th><th>POS</th><th>${t('me.ovr')}</th><th>${t('coach.age')}</th><th>${t('meter.morale')}</th><th>${t('effect.load')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="muted small">${t('coach.squadHelp')}</p><ul class="sq-list" aria-label="${t('coach.squad')}">${rows}</ul>
         ${changed ? `<div class="row"><button class="cta" data-action="coach-save-starters" ${pick.length !== 5 ? 'disabled' : ''}>${t('coach.saveStarters')}</button></div>` : ''}</section>
         <section class="card"><h3>${t('coach.tactics')}</h3><h4 class="eyebrow">${t('coach.pace')}</h4>${tac('pace', ['slow', 'normal', 'fast'])}<h4 class="eyebrow">${t('coach.focus')}</h4>${tac('focus', ['inside', 'balanced', 'outside'])}<h4 class="eyebrow">${t('coach.defense')}</h4>${tac('defense', ['man', 'press', 'help'])}<p class="muted small">${t('coach.tacticsDesc')}</p></section>`;
     }
@@ -253,10 +294,13 @@
         const sp = state.petSpecies || 'dog';
         const cash = s.life ? s.life.cash : 0;
         const group = k => Object.keys(P.SPECIES).filter(x => !!P.SPECIES[x].exotic === (k === 'exotic'));
-        const btn = k => `<button class="pick" data-action="pet-species" data-species="${k}" aria-pressed="${k === sp}"><b>${t('pet.species.' + k)}</b><small>${P.SPECIES[k].exotic ? t('pet.exotic', { n: P.EXOTIC_COST.toLocaleString(CAA.I18N.getLocale()) }) : t('pet.free')}</small><small class="muted">${t('pet.upkeepSeason', { n: P.SPECIES[k].upkeep })}</small></button>`;
+        // Adopción sencilla: solo los nombres; el detalle de la especie elegida, debajo; las exóticas, plegadas.
+        const btn = k => `<button class="pick" data-action="pet-species" data-species="${k}" aria-pressed="${k === sp}"><b>${t('pet.species.' + k)}</b></button>`;
+        const S = P.SPECIES[sp], exoticOpen = !!S.exotic;
         return `<section class="card pet"><h3>${t('pet.title')}</h3><p class="muted small">${t('pet.adoptDesc')}</p>
-          <p class="eyebrow">${t('pet.normalTitle')}</p><div class="pick-grid three">${group('normal').map(btn).join('')}</div>
-          <p class="eyebrow">${t('pet.exoticTitle')}</p><p class="muted small">${t('pet.exoticNote')}</p><div class="pick-grid three">${group('exotic').map(btn).join('')}</div>
+          <div class="pick-grid three">${group('normal').map(btn).join('')}</div>
+          <details class="pet-exotic"${exoticOpen ? ' open' : ''}><summary>${t('pet.exoticTitle')}</summary><p class="muted small">${t('pet.exoticNote')}</p><div class="pick-grid three">${group('exotic').map(btn).join('')}</div></details>
+          <p class="small pet-pick"><b>${t('pet.species.' + sp)}</b> · ${S.exotic ? t('pet.exotic', { n: P.EXOTIC_COST.toLocaleString(CAA.I18N.getLocale()) }) : t('pet.free')} · ${t('pet.upkeepSeason', { n: S.upkeep })}</p>
           <label for="pet-name">${t('pet.name')}<input id="pet-name" maxlength="20" value="${esc(draft('pet-name', ''))}" placeholder="${t('pet.namePlaceholder.' + sp)}"></label>
           <button class="cta" data-action="pet-adopt" ${P.SPECIES[sp].exotic && cash < P.EXOTIC_COST ? 'disabled' : ''}>${t('pet.adopt')}</button>
           <p class="muted small">${t('pet.noDeath')}</p></section>`;
@@ -331,7 +375,7 @@
       const s = state.career.summary, life = s.life || { owned: [], equipment: {}, style: 0, cash: 0 }, packs = CAA.Content.packs();
       return `<section class="card"><div class="guide-head"><h3>${t('life.shop')}</h3><span class="tag">${t('life.style')}: ${life.style} · ${t('life.cash')}: ${life.cash}</span></div><div class="shop">${packs.shop.items.map(i => {
         const owned = life.owned.includes(i.id), equipped = (life.equipment || {})[i.slot] === i.id;
-        return `<div class="item"><span class="swatch" style="background:${esc(i.color)}" aria-hidden="true"></span><span><b>${esc(loc(i.name))}</b><small>${t('slot.' + i.slot)} · ${i.cost} ${t('life.style')}</small></span>${owned ? `<button class="small-btn" data-action="life-equip" data-item="${i.id}" ${equipped ? 'disabled' : ''}>${equipped ? t('me.equipped') : t('life.equip')}</button>` : `<button class="small-btn" data-action="life-buy" data-item="${i.id}">${t('life.buy')}</button>`}</div>`; }).join('')}</div></section>`;
+        return `<div class="item"><span class="swatch" style="background:${esc(i.color)}" aria-hidden="true"></span><span><b>${esc(loc(i.name))}</b><small>${t('slot.' + i.slot)} · ${i.cost} ${t('life.style')}</small></span>${owned ? `<button class="small-btn" data-action="life-equip" data-item="${i.id}" ${equipped ? 'disabled' : ''}>${equipped ? t('me.equipped') : t('life.equip')}</button>` : `<button class="small-btn" data-action="life-buy" data-item="${i.id}" ${(life.style || 0) < i.cost ? `disabled aria-label="${esc(t('life.buy') + ' · ' + t('err.not_enough_style'))}"` : ''}>${t('life.buy')}</button>`}</div>`; }).join('')}</div></section>`;
     }
     function renderShop() {
       if (!hasCareer()) return ui.renderHome();
@@ -351,15 +395,17 @@
              ${i.matCost ? `<button class="small-btn" data-action="gear-op" data-op="upgradeMat" data-item="${i.id}" ${g.mat < i.matCost ? 'disabled' : ''} aria-label="${t('gear.upgradeMat', { tier: t('tier.' + tier(i.tier + 1).id), n: i.matCost })}">⬆ 🧵${i.matCost}</button>` : ''}
              ${i.canReforge ? `<button class="small-btn" data-action="gear-op" data-op="reforge" data-item="${i.id}" ${g.mat < g.reforgeMat ? 'disabled' : ''} aria-label="${t('gear.reforgeLabel', { n: g.reforgeMat })}">✦ 🧵${g.reforgeMat}</button>` : ''}`}</div></div>`;
       const featured = g.items.filter(i => i.featured || i.offer);
-      const bySlot = g.slots.map(sl => { const its = g.items.filter(i => i.slot === sl); return its.length ? `<h4 class="eyebrow">${t('slot.' + sl)}</h4><div class="gear-list">${its.map(card).join('')}</div>` : ''; }).join('');
+      // Catálogo por ranuras plegadas (antes, todas las piezas una detrás de otra: más de 8.000 px).
+      const bySlot = g.slots.map(sl => { const its = g.items.filter(i => i.slot === sl); if (!its.length) return ''; const own = its.filter(i => i.owned).length;
+        return `<details class="shop-slot"><summary><span>${t('slot.' + sl)}</span><small class="muted">${t('shop.slotCount', { own, n: its.length })}</small></summary><div class="gear-list">${its.map(card).join('')}</div></details>`; }).join('');
       const eff = g.effective;
       return `<section class="card shop-head"><span class="eyebrow">${t('shop.kicker')}</span><h2>${t('more.shop')}</h2><p class="muted small">${t('shop.desc', { att: g.cap.att, total: g.cap.total })}</p>
         <div class="statline"><span>${t('life.cash')}</span><b>${money(g.cash)}</b><span>${t('gear.mat')}</span><b>🧵 ${g.mat}</b></div>
-        <p class="muted small">${t(g.team ? 'gear.howCoach' : 'gear.how', { box: 6, n: g.since })}</p>
-        <p class="small">${eff.total ? t('shop.effective', { stats: statText(eff.attrs) }) : t('shop.none')}${eff.sets.length ? ' · ' + t('shop.sets', { sets: eff.sets.map(x => t('set.' + x)).join(', ') }) : ''}</p></section>
-        <section class="card"><div class="row"><button class="cta" data-tab="gear">👟 ${t('gr.open')}</button>${g.boxes.length ? `<span class="tag led">🎁 ${t('gr.boxesWaiting', { n: g.boxes.length })}</span>` : ''}</div></section>
+        <button class="cta" data-tab="gear">👟 ${t('gr.open')}${g.boxes.length ? ` · 🎁 ${g.boxes.length}` : ''}</button>
+        <details class="shop-how"><summary>${t('shop.howTitle')}</summary><p class="muted small">${t(g.team ? 'gear.howCoach' : 'gear.how', { box: 6, n: g.since })}</p>
+        <p class="small">${eff.total ? t('shop.effective', { stats: statText(eff.attrs) }) : t('shop.none')}${eff.sets.length ? ' · ' + t('shop.sets', { sets: eff.sets.map(x => t('set.' + x)).join(', ') }) : ''}</p></details></section>
         <section class="card"><h3>${t('shop.week')}</h3><div class="gear-list">${featured.map(card).join('')}</div></section>
-        <section class="card"><h3>${t('shop.catalog')}</h3>${bySlot}</section>${styleShopHtml()}`;
+        <section class="card"><h3>${t('shop.catalog')}</h3>${bySlot}</section><details class="card more-week"><summary>${t('shop.styleTitle')}</summary>${styleShopHtml()}</details>`;
     }
     // Cajas del patrocinador y reforja (en el vestidor).
     function gearBoxes(g) {
@@ -386,6 +432,6 @@
         <h3 class="eyebrow">${t('look.celebration')}</h3>${sw('celebration', LK.celebration, L.celebration)}
         <p class="muted small">${t('look.note')}</p><button class="small-btn" data-tab="shop">🛍 ${t('more.shop')}</button></section>`;
     }
-    return { gearBoxes, avatarProfile, face, avatarHtml, drawPet, drawScene, drawAvatar, renderCromo, playerCard, renderMe, renderSquad, parrotStatus, paintParrot, parrotPanel, renderPet, statText, reqText, styleShopHtml, renderShop, renderLook };
+    return { renderMeStats, renderMeTrain, renderMeOffcourt, renderMeTrophies, gearBoxes, avatarProfile, face, avatarHtml, drawPet, drawScene, drawAvatar, renderCromo, playerCard, renderMe, renderSquad, parrotStatus, paintParrot, parrotPanel, renderPet, statText, reqText, styleShopHtml, renderShop, renderLook };
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

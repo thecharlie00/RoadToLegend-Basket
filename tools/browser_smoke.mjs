@@ -23,69 +23,7 @@ async function scenario(name, options, fn) {
   report.scenarios.push({ name, ok: true, missingTranslations: await page.evaluate(() => CAA.I18N.missingKeys()) });
   await context.close();
 }
-async function click(page, action) { if (!(await page.locator(`[data-action="${action}"]`).first().isVisible().catch(() => false))) await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; })); await page.locator(`[data-action="${action}"]`).click(); await page.waitForFunction(() => !CAA_APP.state.busy); }
-const screen = page => page.evaluate(() => CAA_APP.state.screen);
-async function enterGame(page) {
-  if (await screen(page) === 'lang') await click(page, 'boot-lang"][data-locale="es');
-  if (await screen(page) === 'menu') { if (await page.locator('[data-action="boot-continue"]').count()) await click(page, 'boot-continue'); else await page.locator('[data-action="boot-open"][data-target="more"]').click(); }
-}
-async function tab(page, name) {
-  await enterGame(page);
-  if (!(await page.locator(`[data-tab="${name}"]`).count())) await page.locator('#tab-more').click();
-  await page.locator(`[data-tab="${name}"]`).first().click();
-  await openFolds(page);
-}
-// La interfaz pliega lo secundario: las pruebas abren los desplegables para llegar a los botones.
-async function openFolds(page) {
-  await page.waitForFunction(() => !window.CAA_APP || !CAA_APP.state.busy).catch(() => {});
-  await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
-}
-async function reload(page) { await page.reload(); await page.waitForFunction(() => globalThis.CAA_APP); await enterGame(page); }
-// Recorre portada → modos → asistente por pasos, como un usuario.
-async function newCareer(page, o = {}) {
-  if (await screen(page) === 'lang') await click(page, 'boot-lang"][data-locale="es');
-  if (await screen(page) === 'game') await page.locator('[data-action="boot-menu"]').first().click();
-  await click(page, 'boot-new');
-  // Eras y retos viven en «Más modos» para que la primera pantalla no agobie.
-  const moreModes = page.locator('details.mode-more');
-  if (await moreModes.count() && !(await moreModes.evaluate(d => d.open))) await moreModes.locator('summary').click();
-  // Masculino o femenino se elige en la pantalla de modos.
-  await page.locator(`[data-action="mode-gender"][data-gender="${o.gender || 'm'}"]`).click(); await page.waitForFunction(() => !CAA_APP.state.busy);
-  await page.locator(`[data-action="boot-mode"][data-mode="${o.mode || 'player'}"]`).click(); await page.waitForFunction(() => !CAA_APP.state.busy);
-  // Modo Épocas: menú propio (década, año exacto y tipo de carrera) antes del asistente.
-  if (o.eraYear) {
-    await page.locator('#era-decade').selectOption(String(Math.floor(o.eraYear / 10) * 10) + 's'); await page.waitForFunction(() => !CAA_APP.state.busy);
-    await page.locator('#era-year').selectOption(String(o.eraYear)); await page.waitForFunction(() => !CAA_APP.state.busy);
-    await page.locator('[data-action="era-start"]').click(); await page.waitForFunction(() => !CAA_APP.state.busy);
-  }
-  if (o.name) await page.locator('#career-name').fill(o.name);
-  if (o.nationality) await page.locator('#career-nationality').selectOption(o.nationality);
-  const set = async (field, value) => { await page.locator(`[data-action="wiz-set"][data-field="${field}"][data-value="${value}"]`).click(); await page.waitForFunction(() => !CAA_APP.state.busy && !CAA_APP.state.career.clubsLoading); };
-  while (!(await page.locator('[data-action="career-create"]').count())) {
-    if (o.archetype && await page.locator('[data-field="archetype"]').count()) {
-      // Los perfiles dependen de la posición: si el arquetipo pedido no existe en el puesto actual,
-      // el jugador tendría que cambiar de posición, así que hacemos lo mismo que haría él.
-      const available = await page.evaluate(a => CAA.Player.profilesFor(CAA_APP.state.career.pos).some(p => p.archetype === a), o.archetype);
-      if (!available) await set('pos', await page.evaluate(a => CAA.Player.POSITIONS.find(p => CAA.Player.profilesFor(p).some(x => x.archetype === a)), o.archetype));
-      await set('archetype', o.archetype);
-    }
-    if (o.handedness && await page.locator('[data-field="handedness"]').count()) await set('handedness', o.handedness);
-    await click(page, 'wiz-next');
-  }
-  if (o.route) await set('route', o.route);
-  if (o.leagueId) { const lc = await page.evaluate(id => CAA.Season.LEAGUES[id].country, o.leagueId); if (await page.locator('#career-country').inputValue() !== lc) { await page.locator('#career-country').selectOption(lc); await page.waitForFunction(() => !CAA_APP.state.busy && !CAA_APP.state.career.clubsLoading); } await page.locator('#career-league').selectOption(o.leagueId); await page.waitForFunction(id => CAA_APP.state.career.clubsRoute === 'world:' + id && !CAA_APP.state.career.clubsLoading, o.leagueId); }
-  await page.waitForFunction(() => CAA_APP.state.career.clubs.length > 0 && !CAA_APP.state.career.clubsLoading);
-  if (o.clubId) await set('clubId', o.clubId);
-  if (o.seed) { await page.locator('details summary').first().click(); await page.locator('#career-seed').fill(o.seed); }
-  await click(page, 'career-create');
-  if (await page.locator('[data-action="confirm-yes"]').count()) await click(page, 'confirm-yes');
-  await page.waitForFunction(() => CAA_APP.state.screen === 'game' && CAA_APP.state.career.state && CAA_APP.state.saveState !== 'saving');
-  // La Jugada Maestra tiene su propio escenario; en el resto se apaga para que «Simular» avance siempre.
-  if (!o.jm) await page.evaluate(async () => { const c = CAA_APP.state.career; if (c.summary && c.summary.jm && c.summary.jm.on) { const btn = document.createElement('button'); btn.dataset.action = 'world-op'; btn.dataset.op = 'jm-toggle'; btn.hidden = true; document.getElementById('app').appendChild(btn); btn.click(); } });
-  await page.waitForFunction(() => !CAA_APP.state.busy && !(CAA_APP.state.career.summary && CAA_APP.state.career.summary.jm && CAA_APP.state.career.summary.jm.on) || CAA_APP.state.career.summary.jm.on === undefined, null, { timeout: 15000 }).catch(() => {});
-  // Sin almacenamiento el tutorial no puede recordarse como visto: se salta como haría el jugador.
-  if (!o.keepTutorial && await page.locator('#coach').count()) await click(page, 'coach-skip');
-}
+import { click, screen, enterGame, tab, openFolds, reload, newCareer } from './smoke-helpers.mjs';
 try {
   await scenario('desktop career / autosave / reload / import / event / committed practice', {}, async (page, context) => {
     assert.equal(await page.evaluate(() => CAA_APP.worker.getMode()), 'worker');
@@ -100,12 +38,12 @@ try {
     await tab(page, 'career');
     await page.locator('[data-action="life-event"][data-option="a"]').click(); await page.waitForFunction(() => !CAA_APP.state.busy);
     assert.equal(await page.evaluate(() => CAA_APP.state.career.state.life.pendingEvent), null);
-    await tab(page, 'life'); await click(page, 'life-practice-start');
+    await tab(page, 'train'); await click(page, 'life-practice-start');
     assert.ok(await page.evaluate(() => CAA_APP.state.career.state.life.pendingPractice));
     const attempt = await page.evaluate(() => CAA_APP.state.career.state.life.pendingPractice.id);
     await reload(page);
     assert.equal(await page.evaluate(() => CAA_APP.state.career.state.life.pendingPractice.id), attempt);
-    await tab(page, 'life'); await click(page, 'life-practice-resume'); await click(page, 'life-practice-release');
+    await tab(page, 'train'); await click(page, 'life-practice-resume'); await click(page, 'life-practice-release');
     assert.equal(await page.evaluate(() => CAA_APP.state.career.state.life.pendingPractice), null);
     await tab(page, 'save');
     const saved = await page.evaluate(async () => JSON.stringify(await CAA_APP.storage.load('slot-1')));
@@ -116,7 +54,7 @@ try {
     const downloadEvent = page.waitForEvent('download'); await click(page, 'save-export'); const download = await downloadEvent;
     assert.match(download.suggestedFilename(), /slot-2\.json$/);
     await page.locator('#save-import').fill('{bad'); await click(page, 'save-preview');
-    assert.match(await page.locator('#global-status').textContent(), /corrupt JSON/);
+    assert.match(await page.locator('#global-status').textContent(), /El archivo no es válido/);
     await tab(page, 'match'); await click(page, 'match-simulate');
     assert.equal(await page.locator('#court2d').count(), 1);
     await click(page, 'match-step');
@@ -290,7 +228,7 @@ try {
 
   await scenario('Minigames: committed session, manual play, record, auto and a11y', { viewport: { width: 390, height: 844 } }, async page => {
     await newCareer(page, { seed: 'arcade-browser' });
-    await tab(page, 'life');
+    await tab(page, 'train');
     await page.locator('[data-action="arcade-start"][data-game="freeThrow"]').click(); await page.waitForFunction(() => !CAA_APP.state.busy && CAA_APP.state.arcade);
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     report.accessibility.push({ locale: 'es', tab: 'arcade', violations: r.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })) });
@@ -304,10 +242,10 @@ try {
     const done = await page.evaluate(() => ({ final: CAA_APP.state.arcade.final, best: CAA_APP.state.career.state.life.arcade.best.freeThrow, pending: CAA_APP.state.career.state.life.pendingArcade }));
     assert.ok(done.final && done.final.complete); assert.equal(done.best, done.final.score); assert.equal(done.pending, null);
     await page.locator('#arcade-canvas').screenshot({ path: 'data/qa/phase8-arcade-screen.png' });
-    await tab(page, 'life'); await page.locator('[data-action="arcade-auto"][data-game="three"]').click(); await page.waitForFunction(() => !CAA_APP.state.busy);
+    await tab(page, 'train'); await page.locator('[data-action="arcade-auto"][data-game="three"]').click(); await page.waitForFunction(() => !CAA_APP.state.busy);
     assert.ok(await page.evaluate(() => CAA_APP.state.arcade.final.auto && CAA_APP.state.career.state.life.arcade.best.three > 0));
     report.arcade = done.final.score;
-    await tab(page, 'life');
+    await tab(page, 'offcourt');
     await page.locator('[data-action="pet-species"][data-species="bunny"]').click(); await page.waitForFunction(() => !CAA_APP.state.busy);
     await page.locator('#pet-name').fill('Saltitos'); await click(page, 'pet-adopt');
     await page.locator('[data-action="pet-act"][data-act="play"]:not([data-toy])').click(); await page.waitForFunction(() => !CAA_APP.state.busy);
@@ -315,8 +253,9 @@ try {
     assert.equal(await page.evaluate(() => CAA_APP.state.career.state.pet.actionsLeft), 2);
     await page.locator('[data-action="pet-act"][data-act="water"]').click(); await page.waitForFunction(() => !CAA_APP.state.busy);
     assert.equal(await page.evaluate(() => CAA_APP.state.career.state.pet.thirst), 100);
-    await page.locator('[data-action="celebrate"]').first().click();
-    await page.locator('[data-action="arcade-start"][data-game="three"][data-contest="1"]').waitFor();
+    await tab(page, 'life'); await page.locator('[data-action="celebrate"]').first().click();
+    await tab(page, 'train'); await page.locator('[data-action="arcade-start"][data-game="three"][data-contest="1"]').waitFor();
+    await tab(page, 'offcourt');
     const pr = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     report.accessibility.push({ locale: 'es', tab: 'pet', violations: pr.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })) });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -342,7 +281,7 @@ try {
     await page.locator('#heir-pos').selectOption('PG'); await click(page, 'retire-heir');
     const st = await page.evaluate(() => ({ gen: CAA_APP.state.career.state.family.generation, age: CAA_APP.state.career.state.player.age, pos: CAA_APP.state.career.state.player.pos, legends: CAA_APP.state.career.state.family.legends.length }));
     assert.deepEqual(st, { gen: 2, age: 18, pos: 'PG', legends: 1 });
-    await tab(page, 'life'); assert.match(await page.locator('.family').textContent(), /generación 2/);
+    await tab(page, 'offcourt'); assert.match(await page.locator('.family').textContent(), /generación 2/);
   });
   await scenario('World leagues: women career in Asia, world card and offer from another league', { viewport: { width: 390, height: 844 } }, async page => {
     await newCareer(page, { seed: 'world-browser', gender: 'f', leagueId: 'jp-sakura-women' });
@@ -389,7 +328,7 @@ try {
     const ca = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     report.accessibility.push({ locale: 'es', tab: 'club', violations: ca.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })) });
     await tab(page, 'editor');
-    await page.locator('#ed-c0').fill('Equipo Editado'); await page.locator('[data-action="ed-save"][data-input="ed-c0"]').click(); await page.waitForFunction(() => !CAA_APP.state.busy);
+    await page.locator('#ed-c0').fill('Equipo Editado'); await page.locator('[data-action="ed-save-all"]').click(); await page.waitForFunction(() => !CAA_APP.state.busy);
     assert.ok(await page.evaluate(() => CAA_APP.state.career.summary.table.some(r => r.name === 'Equipo Editado')));
     const eda = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     report.accessibility.push({ locale: 'es', tab: 'editor', violations: eda.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })) });
@@ -612,7 +551,7 @@ try {
   await scenario('Pet: voxel portrait, coat and background, care rules, rename and 360 px layout', { viewport: { width: 360, height: 800 } }, async page => {
     const pick = async sel => { await page.locator(sel).click(); await page.waitForFunction(() => !CAA_APP.state.busy); };
     await newCareer(page, { seed: 'pet-browser' });
-    await tab(page, 'life');
+    await tab(page, 'offcourt');
     await pick('[data-action="pet-species"][data-species="dog"]');
     await pick('[data-action="pet-adopt"]');
     assert.equal(await page.locator('#pet3d').count(), 1);
@@ -650,7 +589,7 @@ try {
   async function parrotCareer(page) {
     await newCareer(page, { seed: 'parrot-browser' });
     await page.evaluate(() => { const st = CAA_APP.state.career.state; st.life.cash = 30000; CAA_APP.state.career.summary = CAA.Career.summary(st); });
-    await tab(page, 'life');
+    await tab(page, 'offcourt');
     await page.locator('[data-action="pet-species"][data-species="parrot"]').click();
     await page.waitForFunction(() => !CAA_APP.state.busy);
     await click(page, 'pet-adopt');
@@ -690,10 +629,10 @@ try {
     await page.locator('#trade-club').selectOption({ index: 0 }); await click(page, 'trade-request');
     assert.ok(await page.evaluate(() => !!CAA_APP.state.career.state.life.tradeReq), 'trade request stored');
     assert.equal(await page.locator('#trade-club').count(), 0, 'one request per season');
-    await tab(page, 'life');
+    await tab(page, 'stats');
     assert.ok(await page.locator('.shotmap svg').count() >= 1, 'shot chart');
     assert.ok(await page.locator('.attr-help dt').count() === 25, 'attribute help');
-    const rows = await page.locator('.table-scroll[aria-label] tbody tr').count(); assert.ok(rows >= 3, 'game log rows');
+    const rows = await page.locator('.glog li').count(); assert.ok(rows >= 3, 'game log rows');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no horizontal scroll at 360 px');
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     report.accessibility.push({ name: 'stats-book', violations: r.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })) });
@@ -751,8 +690,8 @@ try {
   await scenario('Talents (RPG): player and coach trees change match attributes, free respec once per season', { viewport: { width: 360, height: 800 } }, async page => {
     await newCareer(page, { seed: 'rpg-browser' });
     await tab(page, 'life');
-    assert.equal(await page.locator('.rpg-card').count(), 1, 'talents card in ME');
-    await page.locator('.rpg-card [data-tab="talents"]').click(); await openFolds(page);
+    assert.equal(await page.locator('.me-row[data-tab="talents"]').count(), 1, 'talents row in ME');
+    await page.locator('.me-row[data-tab="talents"]').click(); await openFolds(page);
     assert.equal(await page.locator('.rpg-tree').count(), 6, 'six player trees');
     await page.locator('[data-action="talent-buy"][data-id="deep"]').click(); await page.waitForFunction(() => !CAA_APP.state.busy);
     assert.equal(await page.evaluate(() => CAA_APP.state.career.summary.rpg.attrs.tiroTriple), 1);
@@ -767,7 +706,7 @@ try {
     assert.ok(await page.locator('[data-action="talent-respec"]:disabled').count(), 'one respec per season');
     await newCareer(page, { mode: 'coach', seed: 'rpg-coach-browser' });
     await tab(page, 'life');
-    await page.locator('.rpg-card [data-tab="talents"]').click(); await openFolds(page);
+    await page.locator('.me-row[data-tab="talents"]').click(); await openFolds(page);
     assert.equal(await page.locator('.rpg-tree').count(), 4, 'four coach trees');
     await page.locator('[data-action="talent-buy"][data-id="walls"]').click(); await page.waitForFunction(() => !CAA_APP.state.busy);
     assert.deepEqual(await page.evaluate(() => { const s = CAA_APP.state.career.state; return s.season.clubsById[s.clubId].coachAttrs; }), { defInterior: 1 });

@@ -22,7 +22,8 @@
     }
     function newsText(i) {
       const d = i.detail || {};
-      const vars = { weeks: i.weeks || 0, pick: d.overall, us: i.score ? i.score.join('–') : '', team: d.team || '', club: d.clubName || d.club || '', league: leagueName(d.targetLeague || d.leagueId || ''), n: d.value || '' };
+      // Todo lo que trae la noticia sirve de variable ({place}, {kind}…); encima, los valores ya preparados.
+      const vars = { ...d, weeks: i.weeks || 0, pick: d.overall, us: i.score ? i.score.join('–') : '', team: d.team || '', club: d.clubName || d.club || '', league: leagueName(d.targetLeague || d.leagueId || ''), n: d.value || '' };
       if (i.type === 'eraRule') return t('inbox.eraRule.' + d.rule, vars);
       if (i.type === 'era-comp') return t('inbox.eraComp', { comp: t(d.comp), stage: ui.STAGE(d.stage) });
       if (i.type === 'era-rewrite') return t('inbox.eraRewrite', { year: d.year, club: d.real || '' });
@@ -151,14 +152,15 @@
       const nowKey = liveNow ? 'live' : ev ? 'decision' : s.cupDraw ? 'draw' : s.deadline ? 'deadline' : s.lastSeason ? 'summary' : po && !po.done ? 'playoffs' : s.next ? 'next' : 'idle';
       const nowVars = { opp: s.next ? s.next.opponent.name : '', where: s.next ? t(s.next.home ? 'home.atHome' : 'home.away') : '' };
       const nowStrip = `<section class="now-strip ${nowKey}" aria-live="polite"><span class="eyebrow">${po && !po.done ? t('po.kicker') : t('home.nowWeek', { n: s.round + 1, total: s.totalRounds })}</span><b>${esc(t('home.now.' + nowKey, nowVars))}</b><small>${esc(t('home.nowHint.' + nowKey, nowVars))}</small></section>`;
-      const extra = `<details class="card more-week"><summary>${t('home.moreWeek')}</summary>${socialCard(s)}<h3>${t('home.news')}</h3><ul class="news">${news.split('</li>').slice(0, 6).join('</li>')}</ul></details>`;
       if (liveNow && c.state.live.quick) return `${ui.eraBanner(s)}${nowStrip}${ui.jmPendingCard(c.state.live)}`;
       if (liveNow) return `${ui.eraBanner(s)}${nowStrip}${ui.renderLive(c)}`;
       if (ev) return `${ui.eraBanner(s)}${nowStrip}${decision}<details class="card more-week"><summary>${t('home.restWeek')}</summary>${liveWorldCards(s)}${market}${recent}${next}${season}${famSetup}</details>`;
       // Tiempo en familia: opcional y plegado (ya no hay plan semanal que elegir cada semana).
       const famTime = s.player && fam && (fam.partner || fam.children.length) && s.next && !(c.state.live && c.state.live.week === c.state.week) ? `<button class="option" data-action="career-family"><b>${t('home.family')}</b><span class="muted small">${t('home.familyDesc')}</span></button>` : '';
-      const famFold = famSetup || famTime ? `<details class="card more-week"><summary>${t('fam.title')}</summary>${famSetup}${famTime}</details>` : '';
-      return `${ui.updateBar()}${ui.eraBanner(s)}${nowStrip}${ui.vivaChronicleCard(s)}${ui.vivaFocusCard(s)}${ui.eraCompsCard(s)}${ui.eraMomentCard(s)}${liveWorldCards(s)}${outcome}${seasonCard}${poCard}${market}${recent}${next}${week}${coachWeek}${season}${famFold}${s.era ? `<details class="card more-week"><summary>${t('era.hubTitle', { decade: s.era.decade })}</summary>${ui.eraCard(s)}</details>` : ''}${guide}${scout ? `<details class="card more-week"><summary>${t('coach.scout')}</summary>${scout}</details>` : ''}${extra}`;
+      // Inicio (diseño simplificado): qué pasa ahora, lo que pide una acción (resultado de tu decisión,
+      // resumen, playoffs, ofertas) y el próximo partido. Todo lo demás, en un único desplegable.
+      const restWeek = [ui.vivaChronicleCard(s), ui.vivaFocusCard(s), ui.eraCompsCard(s), ui.eraMomentCard(s), liveWorldCards(s), season, famSetup, famTime, s.era ? ui.eraCard(s) : '', scout, socialCard(s), news ? `<section class="card"><h3>${t('home.news')}</h3><ul class="news">${news.split('</li>').slice(0, 6).join('</li>')}</ul></section>` : ''].filter(Boolean).join('');
+      return `${ui.updateBar()}${ui.eraBanner(s)}${nowStrip}${outcome}${seasonCard}${poCard}${market}${next}${coachWeek}${recent}${guide}${restWeek ? `<details class="card more-week"><summary>${t('home.moreWeek')}</summary>${restWeek}</details>` : ''}`;
     }
     function renderSeasonSummary(ls) {
       const resKey = ls.myChampion ? 'champion' : ls.promoted ? 'promoted' : (ls.result || 'none');
@@ -187,7 +189,7 @@
       const s = c.summary;
       if (!s.next && s.playoffs && !s.playoffs.done && !['playing', 'waiting'].includes(s.playoffs.status)) return `<div class="actionbar"><button class="cta" data-action="career-skip">${t('po.skip')} ▶</button></div>`;
       if (!s.next) return `<div class="actionbar"><button class="cta" data-action="career-play">${t('home.advance')} ▶</button></div>`;
-      return `<div class="actionbar"><button class="cta" data-action="live-start">${t('home.playLive', { team: s.next.opponent.name })} <span aria-hidden="true">▶</span></button><button class="sim-btn" data-action="career-play" aria-label="${t('home.simulateLabel')}">${t('home.simulate')}</button><button class="sim-btn ff" data-action="sim-decision" aria-label="${t('simd.label')}" title="${t('simd.label')}">⏩</button></div>`;
+      return `<div class="actionbar"><button class="cta play2" data-action="live-start" aria-label="${esc(t('home.playLive', { team: s.next.opponent.name }))}"><span>${t('home.playShort')} <span aria-hidden="true">▶</span></span><small>vs ${esc(s.next.opponent.name)}</small></button><button class="sim-btn" data-action="career-play" aria-label="${t('home.simulateLabel')}">${t('home.simulate')}</button><button class="sim-btn ff" data-action="sim-decision" aria-label="${t('simd.label')}" title="${t('simd.label')}">⏩</button></div>`;
     }
     return { newsText, chips, seasonsTxt, renderRetirement, liveWorldCards, renderHome, renderActionBar, renderSeasonSummary, socialCard, rivalCard, deadlineClock };
   };

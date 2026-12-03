@@ -117,7 +117,7 @@
       const scale = (p.age <= 24 ? fx.dev : 0) + fx.devAll;
       if (scale > 0 && !p.injury && Player) Player.develop(p, { focus: null, scale: scale * 2 }, rng);
     }
-    if (fx.trust) state.coach.trust = Math.min(100, state.coach.trust + fx.trust);
+    if (fx.trust) state.coach.trust = Math.min(100, Math.round((state.coach.trust + fx.trust) * 10) / 10);
   }
   function view(state) {
     const r = ensure(state), attrs = sumAttrs(state, r);

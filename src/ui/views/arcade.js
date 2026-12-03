@@ -12,7 +12,7 @@
     function arcadeExtras(life) {
       const d = state.arcadeDiff || 'normal', c = state.career.state, ch = (life.arcade && life.arcade.ch && life.arcade.ch.key === c.year + ':' + c.week ? life.arcade.ch.list : null) || CAA.Career.arcadeChallenges(JSON.parse(JSON.stringify(c)));
       const played = (life.arcade && life.arcade.contests) || {};
-      const diff = `<div class="pick-grid three" role="group" aria-label="${t('arcade.diff')}">${['easy', 'normal', 'hard'].map(k => `<button class="pick" data-action="arcade-diff" data-diff="${k}" aria-pressed="${d === k}"><b>${t('arcade.diff.' + k)}</b></button>`).join('')}</div>`;
+      const diff = `<div class="pick-grid three diff3" role="group" aria-label="${t('arcade.diff')}">${['easy', 'normal', 'hard'].map(k => `<button class="pick" data-action="arcade-diff" data-diff="${k}" aria-pressed="${d === k}"><b>${t('arcade.diff.' + k)}</b></button>`).join('')}</div>`;
       const chHtml = `<ul class="news">${ch.map(x => `<li class="${x.done ? 'ok' : ''}">${x.done ? '✅' : '🎯'} ${esc(t('arcade.ch.' + x.type, { n: x.target }))}</li>`).join('')}</ul>`;
       const contest = CAA.Career.CONTEST_TYPES.map(g => { const r = played[c.year + ':' + g]; return `<button class="option center" data-action="arcade-start" data-game="${g}" data-contest="1" ${r ? 'disabled' : ''}><b>⭐ ${t('arcade.contest.' + g)}</b><small>${r ? t('arcade.contestDone', { place: r.place }) : t('arcade.contestDesc')}</small></button>`; }).join('');
       return `<p class="eyebrow">${t('arcade.diff')}</p>${diff}<p class="eyebrow">${t('arcade.chTitle')}</p>${chHtml}<p class="eyebrow">${t('arcade.allStar')}</p><div class="pick-grid">${contest}</div>`;

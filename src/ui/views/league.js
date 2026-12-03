@@ -29,17 +29,18 @@
         <div class="table-scroll compact" tabindex="0" role="region" aria-label="${t('league.table')}"><table><caption class="muted">${t('league.table')}</caption><thead><tr><th class="num">#</th><th>${t('league.team')}</th><th class="num">${t('league.gp')}</th><th class="num">${t('league.w')}</th><th class="num">${t('league.l')}</th><th class="num">${t('league.diff')}</th></tr></thead><tbody>${rows}</tbody></table></div></section>
         ${s.recent.length ? `<section class="card"><h3>${t('league.results')}</h3><ul class="news">${s.recent.map(r => `<li><span class="${r.won ? 'ok' : 'bad'}">${t(r.won ? 'home.w' : 'home.l')}</span> ${t('league.roundShort', { n: r.round })} · ${r.us}–${r.them} ${t(r.home ? 'home.vsHome' : 'home.vsAway', { team: r.opponent })}</li>`).join('')}</ul></section>` : ''}
         ${raceCard(s)}
-        ${ui.eraCard(s)}
         ${ui.rivalCard(s)}
         ${cupCard(s)}
         ${renderBracket()}
         ${s.awards ? `<section class="card"><h3>${t('sum.awards')}</h3><ul class="news">${s.awards.map(a => `<li><b>${t('award.' + a.award)}</b> · ${esc(a.player)} <span class="muted small">(${esc(a.club)})</span></li>`).join('')}</ul></section>` : ''}
+        <details class="card more-week"><summary>${t(s.player ? 'league.moreFold' : 'league.moreFoldCoach')}</summary>
+        ${ui.eraCard(s)}
         ${renderWorldNews(s)}
         ${s.player ? `<section class="card"><h3>${t('league.otherWorld')}</h3><p class="muted small">${t('league.otherWorldDesc')}</p>
           ${s.pendingMove ? `<p class="ok small">${t('league.pendingMove', { club: esc(clubLabel(s.pendingMove)), league: esc(leagueName(s.pendingMove.leagueId)) })}</p>` : ''}
           ${ui.leaguePicker('crossing', s.league.gender, state.career.crossingLeague, [s.leagueId], s.era ? s.year : null, state.career.crossingCountry)}
           <button class="small-btn" data-action="career-crossing">${t('career.crossing')}</button></section>` : ''}
-        ${tradeCard(s)}`;
+        ${tradeCard(s)}</details>`;
     }
     // Carrera por los premios: el ranking en directo con la misma fórmula que decide el premio.
     function raceCard(s) {

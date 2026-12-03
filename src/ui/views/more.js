@@ -139,10 +139,12 @@
     function renderEditor() {
       if (!hasCareer()) return ui.renderHome();
       const s = state.career.summary;
-      return `<section class="card"><span class="eyebrow">${t('ed.kicker')}</span><h2>${t('more.editor')}</h2><p class="muted small">${t('ed.desc')}</p>
-        <label for="ed-league">${t('ed.league')}<input id="ed-league" maxlength="30" value="${esc(draft('ed-league', s.leagueName))}"></label><button class="small-btn" data-action="ed-save" data-op="league" data-id="${esc(s.leagueId)}" data-input="ed-league">${t('ed.save')}</button></section>
-        <section class="card"><h3>${t('ed.clubs')}</h3><div class="stack">${s.table.map((r, i) => `<div class="ed-row"><label for="ed-c${i}" class="sr-only">${esc(r.name)}</label><input id="ed-c${i}" maxlength="30" value="${esc(draft('ed-c' + i, r.name))}"><button class="small-btn" data-action="ed-save" data-op="club" data-id="${esc(r.id)}" data-input="ed-c${i}">${t('ed.save')}</button></div>`).join('')}</div>
-        <button class="ghost-btn" data-action="ed-save" data-op="reset">${t('ed.reset')}</button></section>`;
+      // Un único «Guardar cambios» para todo (antes, un botón por fila).
+      return `<section class="card ed"><span class="eyebrow">${t('ed.kicker')}</span><h2>${t('more.editor')}</h2><p class="muted small">${t('ed.desc')}</p>
+        <label for="ed-league">${t('ed.league')}<input id="ed-league" maxlength="30" data-ed="league" data-id="${esc(s.leagueId)}" data-orig="${esc(s.leagueName)}" value="${esc(draft('ed-league', s.leagueName))}"></label>
+        <h3>${t('ed.clubs')}</h3><div class="stack ed-list">${s.table.map((r, i) => `<label for="ed-c${i}" class="ed-row"><span class="sr-only">${esc(r.name)}</span><input id="ed-c${i}" maxlength="30" data-ed="club" data-id="${esc(r.id)}" data-orig="${esc(r.name)}" value="${esc(draft('ed-c' + i, r.name))}"></label>`).join('')}</div>
+        <div class="ed-bar"><button class="cta" data-action="ed-save-all">${t('ed.saveAll')}</button></div>
+        <button class="link" data-action="ed-save" data-op="reset">${t('ed.reset')}</button></section>`;
     }
     function renderMoments() {
       const M = CAA.Moments.MOMENTS, sel = state.moment;
@@ -164,8 +166,8 @@
       const ico = { jugada: 'ball', editor: 'edit', market: 'handshake', club: 'arena', shop: 'bag', gear: 'star', look: 'palette', national: 'trophy', moments: 'film', history: 'hall', guide: 'book', world: 'globe', match: 'ball', save: 'save', settings: 'gear', lab: 'flask' };
       const tile = (tab) => `<button class="tile" data-tab="${tab}" id="more-${tab}" aria-label="${esc(t('more.' + tab) + ': ' + t('more.' + tab + 'Sub'))}"><span class="ico" aria-hidden="true">${CAA.Icons.svg(ico[tab] || 'ball')}</span><b>${t('more.' + tab)}</b></button>`;
       const group = (title, tabs) => `<section class="more-group"><h3 class="eyebrow">${title}</h3><div class="tiles">${tabs.filter(Boolean).map(tile).join('')}</div></section>`;
-      const club = [s ? 'editor' : '', s && s.transfers ? 'market' : '', s && s.clubFin ? 'club' : '', s ? 'gear' : '', s ? 'shop' : '', s ? 'look' : '', s && s.national ? 'national' : ''];
-      const systemTabs = ['jugada', 'moments', 'history', 'guide', 'world', 'match', 'save', 'settings', 'lab'];
+      const club = [s ? 'editor' : '', s && s.transfers ? 'market' : '', s && s.clubFin ? 'club' : '', s ? 'shop' : '', s && s.national ? 'national' : ''];
+      const systemTabs = ['jugada', 'moments', 'history', 'guide', 'match', 'save', 'settings'];
       const quick = s && s.club ? `<section class="card more-hero"><div class="mh-id">${crest(s.club, 34)}<div><b>${esc(s.player ? s.player.name : s.coach.name)}</b><small class="muted">${esc(s.club.name)} · ${esc(s.leagueName)}</small></div></div>
         <div class="more-stats"><div><b>${s.week}</b><small>${t('career.week')}</small></div><div><b>${s.club.wins}-${s.club.losses}</b><small>${t('league.w')}-${t('league.l')}</small></div><div><b>${(s.life && s.life.achievements ? s.life.achievements.length : 0)}</b><small>${t('me.trophies')}</small></div><div><b>${s.table && s.table.length ? s.table.find(r => r.id === s.club.id) ? s.table.find(r => r.id === s.club.id).rank + 'º' : '—' : '—'}</b><small>${t('league.table')}</small></div></div>
         ${s.life && s.life.pendingArcade ? `<p class="small ok">▶ ${t('arcade.pending', { game: t('arcade.' + s.life.pendingArcade.type) })}</p>` : ''}</section>` : '';
@@ -191,7 +193,8 @@
       ${hasCareer() ? `<div class="jm-setting"><b>${t('jm.setting')}</b><p class="muted small">${t('jm.settingNote')}</p><button class="small-btn" data-action="world-op" data-op="jm-toggle" aria-pressed="${state.career.summary.jm && state.career.summary.jm.on ? 'true' : 'false'}">${t(state.career.summary.jm && state.career.summary.jm.on ? 'settings.on' : 'settings.off')}</button></div>` : ''}
       ${CAA.PlayStore.privacyRequired(root) ? `<button class="small-btn" data-action="ads-privacy">${t('ads.privacy')}</button>` : ''}
       <p class="muted">${t('settings.audioNote')}</p><button data-action="audio-test">${t('settings.audioTest')}</button>
-      </div></section>`;
+      </div></section>
+      <section class="card"><h3>${t('settings.advanced')}</h3><p class="muted small">${t('settings.advancedDesc')}</p><button class="row-link" data-tab="world"><span class="ico" aria-hidden="true">${CAA.Icons.svg('globe')}</span><span><b>${t('more.world')}</b><small>${t('more.worldSub')}</small></span><span aria-hidden="true">›</span></button><button class="row-link" data-tab="lab"><span class="ico" aria-hidden="true">${CAA.Icons.svg('flask')}</span><span><b>${t('more.lab')}</b><small>${t('more.labSub')}</small></span><span aria-hidden="true">›</span></button></section>`;
     }
     return { renderSave, renderLab, matchKeys, currentPlay, renderMatch, GUIDE, renderGuide, recordsCard, diaryCard, renderHistory, renderClub, renderMarket, renderEditor, renderMoments, renderMore, renderSettings };
   };
