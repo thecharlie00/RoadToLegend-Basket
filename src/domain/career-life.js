@@ -58,7 +58,7 @@
     function petCounters(state) {
       const life = Content.ensureLife(state), pet = state.pet, c = life.counters;
       if (!pet) return;
-      c.petTricks = Pet.learned(pet).length; c.petContestsWon = pet.contests.won; c.petWalks = pet.walks; c.petBond = pet.bond; c.pet = 1;
+      c.petTricks = Pet.learned(pet).length; c.petContestsWon = pet.contests.won; c.petWalks = pet.walks || 0; c.petBond = Math.round(pet.bond); c.pet = 1;
       Content.evaluateAchievements(state);
     }
     function gearOp(state, config = {}) {
@@ -74,13 +74,14 @@
       if (config.op === 'adopt') out = Pet.adopt(state, config, life);
       else if (config.op === 'act') out = Pet.act(state, life, config);
       else if (config.op === 'contest') out = Pet.contest(state, life, config);
-      else if (config.op === 'buy') out = Pet.buy(state, life, config.item);
+      else if (config.op === 'buy') out = Pet.buy(state, life, config.item, config);
       else if (config.op === 'supply') out = Pet.buySupply(state, life, config.item);
-      else if (config.op === 'equip') out = Pet.equip(state, config.item);
+      else if (config.op === 'equip') out = Pet.equip(state, config.item, config);
+      else if (config.op === 'decorBuy' || config.op === 'decorToggle') out = Pet.decorOp(state, life, config);
       else if (config.op === 'rename') out = Pet.rename(state, config.name);
       else if (config.op === 'coat') out = Pet.setCoat(state, config.coat);
       else if (config.op === 'bg') out = Pet.setBg(state, config.bg);
-      else if (config.op === 'speak') out = Pet.speak(state);
+      else if (config.op === 'speak') out = Pet.speak(state, config);
       else throw new Error('unknown pet op');
       petCounters(state);
       record(state, { type: 'pet', op: config.op, action: config.action || null, trick: config.trick || null, item: config.item || null, route: config.route || null, tier: config.tier || null, toy: config.toy || null, food: config.food || null });

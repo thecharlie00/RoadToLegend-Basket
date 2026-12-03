@@ -92,22 +92,40 @@
     exact["arcade-cancel"] = async (name, el) => {
       const res = await ui.worker.send('career.arcade', { state: state.career.state, cancel: true }); await acceptCareer(res); state.arcade = null; if (state.tab === 'arcade') state.tab = 'train';
     };
+    exact["pet-cat"] = async (name, el) => { state.petCat = el.dataset.cat === 'tricks' ? 'tricks' : 'style'; };
+    exact["pet-vol"] = async (name, el) => { if (CAA.PetAudio) { CAA.PetAudio.volume(+el.dataset.vol); CAA.PetAudio.fx('pop'); } };
+    // La mascota vive en tiempo real: sus acciones se aplican aquí mismo (sin ir al worker), para que premiar un truco
+    // a tiempo funcione y cada caricia responda al instante. Es la misma lógica del motor (CAA.Career.petOp).
+    const PET_FX = { feed: 'munch', feedFav: 'munch', feedPremium: 'munch', feedTreat: 'munch', water: 'slurp', bath: 'splash', bathCat: 'splash', bathFish: 'splash', brush: 'brush', brushShine: 'sparkle',
+      patLove: 'sparkle', play: 'bounce', playToy: 'bounce', playFav: 'bounce', walk: 'whistle', try_ok: 'pop', try_half: 'tap', try_fall: 'fail', try_distracted: 'fail', try_other: 'tap',
+      rewardGood: 'success', trickLearned: 'success', rewardCapped: 'success', rewardWasted: 'fail', sleep: 'snore', newItem: 'coin', newDecor: 'coin', newToy: 'coin', newFood: 'coin', wearLove: 'sparkle' };
+    const PET_VOICE = { patLove: 'happy', cuddle: 'happy', feedFav: 'excited', playFav: 'excited', trickLearned: 'excited', wearLove: 'happy', patHate: 'sad', wearHate: 'sad', bathCat: 'sad', asleep: null, wake: 'happy', walk: 'excited' };
+    const PET_REACT = { patLove: 'love', cuddle: 'love', wearLove: 'love', feedFav: 'love', playFav: 'hop', trickLearned: 'hop', try_ok: 'hop', rewardGood: 'hop', patHate: 'sad', wearHate: 'sad', bathCat: 'sad', rewardWasted: 'sad' };
     patterns.push({ test: name => name.startsWith('pet-'), run: async (name, el) => {
       if (!state.career.state) throw new Error(t('career.empty'));
-      const nameEl = doc.getElementById('pet-name');
+      const nameEl = doc.getElementById('pet-name'), d = el.dataset, now = Date.now();
       const nameValue = draft('pet-rename-name', state.career.summary && state.career.summary.pet ? state.career.summary.pet.name : '');
       const config = name === 'pet-adopt' ? { op: 'adopt', species: state.petSpecies || 'dog', name: nameEl ? nameEl.value : '' }
-        : name === 'pet-act' ? { op: 'act', action: el.dataset.act, trick: el.dataset.trick, premium: el.dataset.premium === '1', food: el.dataset.food, toy: el.dataset.toy, route: el.dataset.route }
-        : name === 'pet-contest' ? { op: 'contest', tier: el.dataset.tier }
-        : name === 'pet-coat' ? { op: 'coat', coat: el.dataset.coat }
-        : name === 'pet-bg' ? { op: 'bg', bg: el.dataset.bg }
+        : name === 'pet-act' ? { op: 'act', action: d.act, trick: d.trick, premium: d.premium === '1', food: d.food, toy: d.toy, route: d.route, zone: d.zone, kind: d.kind }
+        : name === 'pet-contest' ? { op: 'contest', tier: d.tier, cat: state.petCat || 'style' }
+        : name === 'pet-coat' ? { op: 'coat', coat: d.coat }
+        : name === 'pet-bg' ? { op: 'bg', bg: d.bg }
         : name === 'pet-rename' ? { op: 'rename', name: nameValue }
-        : { op: name === 'pet-buy' ? 'buy' : name === 'pet-supply' ? 'supply' : 'equip', item: el.dataset.item };
-      const res = await ui.worker.send('career.pet', { state: state.career.state, config });
-      await acceptCareer(res);
-      if (name === 'pet-act' && CAA.Juice) root.requestAnimationFrame(() => { const at = doc.querySelector('#pet3d, .pet-stage, .pet canvas'); if (at) { CAA.Juice.floatText('♥', at, 'good'); CAA.Juice.burstAt(at, { count: 12, speed: 140, colors: ['#ff6fae', '#ffffff', '#ffb21e'] }); } });
-      if (ui.audio) ui.audio.play(name === 'pet-contest' ? (res.pet.place === 1 ? 'success' : 'click') : 'bounce'); if (name === 'pet-contest') haptic(res.pet.place === 1 ? 'success' : 'tap');
-      if (name === 'pet-contest') notify(t('pet.contestResult', { place: res.pet.place, score: res.pet.score, tier: t('pet.tier.' + res.pet.tier) }));
+        : name === 'pet-decor' ? { op: d.op === 'buy' ? 'decorBuy' : 'decorToggle', item: d.item }
+        : { op: name === 'pet-buy' ? 'buy' : name === 'pet-supply' ? 'supply' : 'equip', item: d.item };
+      config.now = now;
+      const st = state.career.state, out = CAA.Career.petOp(st, config);
+      state.career.summary = Object.assign({}, state.career.summary, { pet: st.pet, life: st.life, hash: st.hash });
+      if (ui.persistSoon) ui.persistSoon(); else await acceptCareer({ state: st, summary: state.career.summary });
+      const pet = st.pet, key = name === 'pet-contest' ? (out.place === 1 ? 'rewardGood' : 'rewardWasted') : pet && pet.last ? pet.last.key : '';
+      const A = CAA.PetAudio, stage = pet ? CAA.Pet.stageOf(pet) : 'adult';
+      if (A) { if (PET_FX[key]) A.fx(PET_FX[key]); if (PET_VOICE[key]) A.voice(pet.species, stage, PET_VOICE[key]); else if (name === 'pet-act' && key !== 'asleep' && Math.random() < 0.4) A.voice(pet.species, stage, 'happy'); }
+      else if (ui.audio) ui.audio.play(name === 'pet-contest' ? (out.place === 1 ? 'success' : 'click') : 'bounce');
+      state.petReact = PET_REACT[key] ? { k: PET_REACT[key], t0: root.performance.now() / 1000 } : null;
+      haptic(name === 'pet-contest' ? (out.place === 1 ? 'success' : 'tap') : 'tap');
+      if (key === 'try_ok' || key === 'try_half') { if (ui.petRewardTimer) root.clearTimeout(ui.petRewardTimer); ui.petRewardTimer = root.setTimeout(() => { ui.petRewardTimer = null; if (doc.getElementById('pet3d') && ui.render) ui.render(); }, CAA.Pet.REWARD_WINDOW + 100); }
+      if (name === 'pet-act' && CAA.Juice && PET_REACT[key] === 'love') root.requestAnimationFrame(() => { const at = doc.querySelector('#pet3d, .pet-stage'); if (at) { CAA.Juice.floatText('♥', at, 'good'); CAA.Juice.burstAt(at, { count: 12, speed: 140, colors: ['#ff6fae', '#ffffff', '#ffb21e'] }); } });
+      if (name === 'pet-contest') notify(t('pet.contestResult', { place: out.place, score: out.score, tier: t('pet.tier.' + out.tier) }) + (out.unlocked.length ? ' · ' + t('pet.unlocked', { items: out.unlocked.map(id => t((id.startsWith('trophy_') ? 'pet.decor.' : 'pet.item.') + id)).join(', ') }) : ''));
     } });
     return { exact, patterns };
   };

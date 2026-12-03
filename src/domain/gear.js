@@ -81,6 +81,29 @@
     ['cwatch-clutch', 'cwatch', 'Cronómetro', 'Stopwatch', { clutch: 2 }, null, 12000, null, '#cfd8dc'],
     ['tie-defense', 'tie', 'Corbata de hierro', 'Iron tie', { rebDef: 1 }, null, 5000, null, '#5d6b73', { locker: 1 }]
   ];
+  // Retos (calco de gx-chal del fútbol): cada uno desbloquea una pieza exclusiva en la tienda (o un accesorio para la
+  // mascota) y deja material. Usan las mismas cifras de la carrera que los logros: [id, quién, métrica, objetivo, pieza|'pet'].
+  const CHALLENGES = [
+    ['ch-gp10', 'p', 'gp', 10, ['socks-debut', 'socks', 'Calcetines del debut', 'Debut socks', { resistencia: 1, velocidad: 1 }, null, 12000, '#f4f4f0']],
+    ['ch-pts250', 'p', 'pts', 250, ['band-scorer', 'band', 'Cinta del anotador', 'Scorer headband', { tiroMedia: 2 }, null, 30000, '#ff7a1a']],
+    ['ch-ast100', 'p', 'ast', 100, ['wrist-dime', 'wrist', 'Muñequeras del pase', 'Dime wristbands', { pase: 2 }, 'maestro', 25000, '#66b9ff']],
+    ['ch-reb150', 'p', 'reb', 150, ['knee-glass', 'knee', 'Rodilleras del rebote', 'Glass knee pads', { rebDef: 1, rebOf: 1 }, 'wall', 28000, '#2a3a40']],
+    ['ch-blk25', 'p', 'blk', 25, ['goggles-swat', 'goggles', 'Gafas del tapón', 'Swat goggles', { tapon: 2 }, 'wall', 30000, '#c6f432']],
+    ['ch-stl40', 'p', 'stl', 40, ['shoes-pick', 'shoes', 'Carterista', 'Pickpocket', { robo: 2, velocidad: 1 }, null, 40000, '#2ad15a']],
+    ['ch-win20', 'p', 'wins', 20, ['hoodie-win', 'hoodie', 'Sudadera ganadora', 'Winning hoodie', { resistencia: 1, clutch: 1 }, null, 30000, '#2ad15a']],
+    ['ch-fame50', 'p', 'fame', 50, ['towel-star', 'towel', 'Toalla de estrella', 'Star towel', { clutch: 1 }, 'show', 20000, '#ffb21e', { fame: 1 }]],
+    ['ch-pts1000', 'p', 'pts', 1000, ['shoes-thousand', 'shoes', 'Mil puntos', 'Thousand points', { tiroCerca: 1, tiroMedia: 1, tiroTriple: 1 }, null, 90000, '#c8312f']],
+    ['ch-allstar', 'p', 'allStar', 1, ['phones-allstar', 'phones', 'Cascos All-Star', 'All-Star headphones', { clutch: 1, tiroTriple: 1 }, 'show', 60000, '#b07cff', { fame: 1 }]],
+    ['ch-ovr80', 'p', 'ovr', 80, ['watch-elite', 'watch', 'Reloj de élite', 'Elite watch', { resistencia: 2 }, null, 80000, '#b07cff']],
+    ['ch-mvp', 'p', 'mvps', 1, ['chain-mvp', 'chain', 'Colgante MVP', 'MVP chain', { liderazgo: 2, clutch: 1 }, 'show', 120000, '#ffe27a', { fame: 1 }]],
+    ['ch-title', 'p', 'titles', 1, 'pet'],
+    ['ch-seasons5', 'p', 'seasons', 5, 'pet'],
+    ['cc-g20', 'c', 'coachGames', 20, ['tie-debut', 'tie', 'Corbata de debutante', 'Debut tie', { lectura: 1 }, null, 15000, '#c8312f', { morale: 1 }]],
+    ['cc-w30', 'c', 'wins', 30, ['clipboard-win', 'clipboard', 'Pizarra ganadora', 'Winning board', { vision: 1, lectura: 1 }, 'sideline', 40000, '#2ad15a', { scout: 1 }]],
+    ['cc-title', 'c', 'titles', 1, ['suit-champ', 'suit', 'Traje de campeón', 'Champion suit', { clutch: 1, lectura: 1 }, 'sideline', 120000, '#1b1d1f', { trust: 2 }]],
+    ['cc-seasons3', 'c', 'seasons', 3, 'pet']
+  ];
+  for (const c of CHALLENGES) if (Array.isArray(c[4])) { const d = c[4]; RAW.push([d[0], d[1], d[2], d[3], d[4], d[5], d[6], { ch: c[0] }, d[7], d[8] || null]); }
   const ITEMS = RAW.map(r => ({ id: r[0], slot: r[1], who: SLOTS.c.includes(r[1]) ? 'c' : 'p', name: { es: r[2], en: r[3] }, stats: r[4], set: r[5], price: r[6], req: r[7], color: r[8], extra: r[9] || null }));
   const BY_ID = Object.fromEntries(ITEMS.map(i => [i.id, i]));
   const SETS = {
@@ -108,6 +131,8 @@
     if (typeof g.mat !== 'number') g.mat = 0;
     if (typeof g.dry !== 'number') g.dry = 0; // cajas seguidas sin Plata o más (protección contra la mala suerte)
     if (typeof g.since !== 'number') g.since = 0; // partidos desde la última caja
+    if (!g.ch || typeof g.ch !== 'object') g.ch = {}; // retos superados: { id: { y, gift } }
+    if (!Array.isArray(g.chq)) g.chq = []; // retos recién superados, para avisar en la interfaz
     // Piezas de inicio gratuitas.
     for (const i of ITEMS) if (i.price === 0 && g.owned[i.id] == null) { g.owned[i.id] = 0; if (!g.equipped[i.slot] && i.who === who(state)) g.equipped[i.slot] = i.id; }
     if (!life.look) {
@@ -124,11 +149,12 @@
     if (req.fame && !((state.life.fame || 0) >= req.fame)) return false;
     if (req.titles && !((c.titles || 0) >= req.titles)) return false;
     if (req.seasons && !((state.history || []).length >= req.seasons)) return false;
+    if (req.ch && !(state.life.gear && state.life.gear.ch && state.life.gear.ch[req.ch])) return false;
     return true;
   }
   // Escaparate semanal: tres destacados y dos ofertas (-30 %), deterministas por semana.
   function stock(state) {
-    const w = who(state), pool = ITEMS.filter(i => i.who === w && i.price > 0);
+    const w = who(state), pool = ITEMS.filter(i => i.who === w && i.price > 0 && !(i.req && i.req.ch));
     const rng = RNG.create(state.seed + ':shop:' + state.year + ':' + state.week);
     const sh = rng.shuffle(pool.map(i => i.id));
     return { featured: sh.slice(0, 3), offers: sh.slice(3, 5) };
@@ -289,6 +315,7 @@
       for (const k of ['hair', 'beard', 'celebration']) if (cfg[k] != null) { if (!LOOK[k].includes(cfg[k])) throw new Error('bad ' + k); L[k] = cfg[k]; }
       return { look: L };
     }
+    if (cfg.op === 'seenChallenges') { g.chq = []; return { ok: true }; }
     if (cfg.op === 'claim') { const r = claim(state, g, cfg.boxId, Number(cfg.index)); refresh(state); return r; }
     if (cfg.op === 'apply') { g.equipped = cleanEq(g, cfg.equipped); refresh(state); return { equipped: Object.assign({}, g.equipped) }; }
     if (cfg.op === 'clearLoadout') { const i = Number(cfg.index); if (!(i >= 0 && i < 3)) throw new Error('bad loadout'); g.loadouts[i] = null; return { loadout: i }; }
@@ -337,7 +364,39 @@
     return { item: it.id, tier: g.owned[it.id] };
   }
   // Semana: los extras (fama, moral, confianza, vestuario) suman poco a poco.
+  // Progreso de un reto con las cifras de la carrera (las mismas que los logros).
+  function metric(state, k) {
+    const c = (state.life && state.life.counters) || {}, p = state.player, tt = (p && p.career && p.career.totals) || {};
+    if (['gp', 'pts', 'reb', 'ast', 'stl', 'blk'].includes(k)) return tt[k] || 0;
+    if (k === 'wins') return c.totalWins || 0;
+    if (k === 'fame') return Math.round(state.life.fame || 0);
+    if (k === 'ovr') return Math.round(c.ovr || (p ? p.ovr : 0) || 0);
+    if (k === 'seasons') return (state.history || []).length;
+    if (k === 'allStar') return c.allStarWins || 0;
+    return c[k] || 0;
+  }
+  function challengeList(state) {
+    const g = ensure(state), w = who(state);
+    return CHALLENGES.filter(c => c[1] === w).map(c => ({ id: c[0], metric: c[2], n: c[3], prog: Math.min(c[3], metric(state, c[2])), done: !!g.ch[c[0]], item: Array.isArray(c[4]) ? c[4][0] : null, pet: c[4] === 'pet', gift: g.ch[c[0]] && g.ch[c[0]].gift || null }));
+  }
+  // Se comprueban cada semana: material, la pieza exclusiva se abre en la tienda y, en los de mascota, un accesorio raro.
+  function checkChallenges(state) {
+    const g = ensure(state), out = [];
+    for (const c of challengeList(state)) {
+      if (c.done || c.prog < c.n) continue;
+      const rec = g.ch[c.id] = { y: state.year };
+      g.mat += 4;
+      if (c.pet && state.pet && state.pet.v === 2 && CAA.Pet) {
+        const pool = CAA.Pet.ITEMS.filter(i => !i.prize && (i.rarity === 'r' || i.rarity === 'e') && !state.pet.owned.includes(i.id));
+        if (pool.length) { const id = pool[RNG.create(state.seed + ':chgift:' + c.id).int(0, pool.length - 1)].id; state.pet.owned.push(id); rec.gift = id; }
+      }
+      g.chq.push(c.id); if (g.chq.length > 10) g.chq.shift(); out.push(c.id);
+      if (Array.isArray(state.inbox)) state.inbox.push({ type: 'gearChallenge', week: state.week, detail: { id: c.id } });
+    }
+    return out;
+  }
   function weekTick(state) {
+    checkChallenges(state);
     const e = effective(state).extra, life = state.life;
     if (e.fame) life.fame = Math.min(100, (life.fame || 0) + e.fame * 0.5);
     if (state.player) {
@@ -355,7 +414,7 @@
       who: w, cash: state.life.cash || 0, slots: SLOTS[w], equipped: Object.assign({}, g.equipped), stock: st, effective: eff, look: Object.assign({}, state.life.look), cap: w === 'p' ? CAP : CAP_TEAM,
       mat: g.mat, boxes: g.boxes.map(b => ({ id: b.id, reason: b.reason, options: b.options.map(o => { const it = BY_ID[o.itemId], cur = g.owned[o.itemId];
         return { itemId: o.itemId, name: it.name, slot: it.slot, color: it.color, set: it.set, tier: o.tier, affix: o.affix, affixVal: o.affix ? AFFIX_VAL[o.tier] : 0, stats: scaled(it.stats, o.tier), owned: cur != null, outcome: cur == null ? 'new' : o.tier > cur ? 'upgrade' : 'material', mat: 2 + o.tier * 2 }; }) })),
-      dry: g.dry, since: g.since, wearSteps: WEAR, reforge: g.reforge || null, reforgeMat: REFORGE_MAT, loadouts: g.loadouts.map(L => L ? Object.keys(L).length : null), team: w === 'c',
+      challenges: challengeList(state), chq: g.chq.slice(), dry: g.dry, since: g.since, wearSteps: WEAR, reforge: g.reforge || null, reforgeMat: REFORGE_MAT, loadouts: g.loadouts.map(L => L ? Object.keys(L).length : null), team: w === 'c',
       items: ITEMS.filter(i => i.who === w).map(i => {
         const tier = g.owned[i.id];
         return { id: i.id, slot: i.slot, name: i.name, color: i.color, set: i.set, price: priceOf(state, i), basePrice: i.price, owned: tier != null, tier: tier == null ? null : tier,
@@ -380,6 +439,6 @@
     const g = life.gear;
     return !!g && typeof g.owned === 'object' && typeof g.equipped === 'object' && Object.entries(g.owned).every(([id, t]) => BY_ID[id] && Number.isInteger(t) && t >= 0 && t < TIERS.length);
   }
-  CAA.Gear = { TIERS, SLOTS, ITEMS, SETS, LOOK, CAP, CAP_TEAM, WEAR, AFFIX_FROM, AFFIX_VAL, FOCUS, ensure, afterGame, makeBox, pieceStats, effectiveWith, best, BY_ID, stock, effective, refresh, op, weekTick, view, avatarLook, validate };
+  CAA.Gear = { CHALLENGES, metric, challengeList, checkChallenges, TIERS, SLOTS, ITEMS, SETS, LOOK, CAP, CAP_TEAM, WEAR, AFFIX_FROM, AFFIX_VAL, FOCUS, ensure, afterGame, makeBox, pieceStats, effectiveWith, best, BY_ID, stock, effective, refresh, op, weekTick, view, avatarLook, validate };
   if (typeof module !== 'undefined' && module.exports) module.exports = CAA.Gear;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

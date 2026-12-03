@@ -107,7 +107,20 @@
           ${tools}
           <div class="statline"><span>${t('life.cash')}</span><b>${money(g.cash)}</b><span>${t('gear.mat')}</span><b>🧵 ${g.mat}</b></div>
           ${sum}${slots}${sets ? `<div class="gs-sets">${sets}</div>` : ''}${panel}</section>
-        ${ui.gearBoxes(g)}${fits}`;
+        ${ui.gearBoxes(g)}${fits}${challenges(g)}`;
+    }
+    // Retos (calco de gx-chal): cada uno abre una pieza exclusiva en la tienda o regala un accesorio a tu mascota.
+    function challenges(g) {
+      const L = (g.challenges || []).slice().sort((a, b) => (a.done - b.done) || (b.prog / b.n - a.prog / a.n));
+      if (!L.length) return '';
+      const name = id => { const it = G().BY_ID[id]; return it ? esc(loc(it.name)) : ''; };
+      const fresh = (g.chq || []).filter(id => L.some(c => c.id === id && c.done));
+      const banner = fresh.length ? `<div class="gch-new" role="status"><b>🏅 ${t('gr.chNew', { n: fresh.map(id => t('ch.' + id)).join(', ') })}</b><button class="small-btn" data-action="gear-op" data-op="seenChallenges">${t('gr.chOk')}</button></div>` : '';
+      const rows = L.map(c => { const reward = c.item ? '👟 ' + name(c.item) : '🐾 ' + (c.gift ? t('pet.item.' + c.gift) : t('gr.chPet'));
+        return `<div class="gch${c.done ? ' done' : ''}"><div class="grow"><b>${c.done ? '✓ ' : ''}${t('ch.' + c.id)}</b><small class="muted">${t('ch.m.' + c.metric, { n: c.n })}</small>
+          <span class="track" aria-hidden="true"><i style="width:${Math.round(c.prog / c.n * 100)}%"></i></span><small>${c.prog.toLocaleString(CAA.I18N.getLocale())} / ${c.n.toLocaleString(CAA.I18N.getLocale())} · ${reward}</small></div></div>`; }).join('');
+      const n = L.filter(c => c.done).length;
+      return `${banner ? `<section class="card">${banner}</section>` : ''}<details class="card gs-ch"${fresh.length ? ' open' : ''}><summary>🏅 ${t('gr.chTitle', { n, total: L.length })}</summary><p class="muted small">${t('gr.chDesc')}</p>${rows}</details>`;
     }
     // Tus atributos si mejoras una pieza que llevas puesta.
     function upDelta(s, id, to) {

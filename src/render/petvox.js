@@ -49,7 +49,8 @@
       body: tint(sp.body, coat, t, 1), belly: tint(sp.belly, coat, t, 2), ear: tint(sp.ear, coat, t, 3),
       eye: hexToRgb('#141414'), nose: hexToRgb('#2a1a14'), tongue: hexToRgb('#ff7a8a'), glass: hexToRgb('#9fd8ff'),
       water: hexToRgb('#4aa3df'), beak: hexToRgb('#ffb21e'), grey: hexToRgb('#cfcfcf'), line: hexToRgb('#e9d8b8'),
-      bubble: hexToRgb('#b9e6ff')
+      bubble: hexToRgb('#b9e6ff'), mud: hexToRgb('#6b4a2b'), spark: hexToRgb('#fff6c2'), heart: hexToRgb('#ff5b8a'), zzz: hexToRgb('#cfe4ff'),
+      wood: hexToRgb('#a8743f'), cushion: hexToRgb('#d9603a'), steel: hexToRgb('#9aa7aa'), leaf: hexToRgb('#3f9a4a'), net: hexToRgb('#f4f4f0'), orange: hexToRgb('#e2731b')
     });
     const bh = rgbToHsl(tint(sp.ear, coat, t, 3)); colors.quill = hslToRgb([bh[0], bh[1], Math.min(0.86, bh[2] + 0.3)]);
     for (const it of ITEMS) colors['item-' + it.id] = hexToRgb(it.color);
@@ -62,9 +63,10 @@
     }
 
     const cubes = [];
-    const happy = (pet.happiness == null ? 75 : pet.happiness) >= 60;
-    const hop = happy && !options.reduced ? Math.abs(Math.sin(t * 3)) * 0.12 : 0;
-    const wag = options.reduced ? 0 : Math.sin(t * (happy ? 12 : 4)) * (happy ? 0.25 : 0.08);
+    const happy = (pet.happiness == null ? 75 : pet.happiness) >= 60, asleep = !!pet.sleep;
+    const react = options.react && !options.reduced && t - options.react.t0 < 1.4 ? options.react : null;
+    const hop = asleep || options.reduced ? 0 : react && react.k === 'hop' ? Math.abs(Math.sin((t - react.t0) * 7)) * 0.4 : happy ? Math.abs(Math.sin(t * 3)) * 0.12 : 0;
+    const wag = options.reduced || asleep ? 0 : Math.sin(t * (happy ? 12 : 4)) * (happy ? 0.25 : 0.08);
     const add = (x, y, z, sx, sy, sz, color, yaw = 0) => cubes.push({ x, y: y + hop, z, sx, sy, sz, color, yaw });
     const addStill = (x, y, z, sx, sy, sz, color) => cubes.push({ x, y, z, sx, sy, sz, color, yaw: 0 });
     const S = pet.species, shape = sp.shape || 'quad', eq = pet.equipped || {};
@@ -80,14 +82,13 @@
     }
 
     let hx, hy, hs; // cabeza: centro y tamaño (los accesorios se colocan respecto a ella)
+    let back = null, tail = null, feet = []; // anclajes de espalda, cola y patas (accesorios de 8 huecos)
     if (shape === 'quad') {
       const short = S === 'capybara' || S === 'bunny';
       const legH = S === 'bunny' ? 0.35 : S === 'capybara' ? 0.38 : S === 'cat' || S === 'fennec' ? 0.55 : 0.6;
       const bodyY = legH + (S === 'bunny' ? 0.4 : 0.32);
-      for (const [lx, lz] of [[-0.45, -0.25], [-0.45, 0.25], [0.45, -0.25], [0.45, 0.25]]) {
-        add(lx, legH / 2 + 0.02, lz, 0.22, legH, 0.22, 'body');
-        if (eq.feet === 'sneakers') add(lx + 0.03, 0.09, lz, 0.3, 0.16, 0.28, 'item-sneakers');
-      }
+      for (const [lx, lz] of [[-0.45, -0.25], [-0.45, 0.25], [0.45, -0.25], [0.45, 0.25]]) { add(lx, legH / 2 + 0.02, lz, 0.22, legH, 0.22, 'body'); feet.push([lx, lz]); }
+      back = [-0.1, bodyY + (S === 'bunny' ? 0.42 : S === 'capybara' ? 0.42 : 0.32), S === 'capybara' ? 0.8 : 0.66]; tail = [S === 'capybara' ? -0.75 : -0.72, bodyY + 0.2];
       if (S === 'bunny') { add(-0.05, bodyY, 0, 1.1, 0.8, 0.85, 'body'); add(0.1, bodyY - 0.08, 0, 0.7, 0.55, 0.88, 'belly'); add(-0.68, bodyY + 0.1, 0, 0.28, 0.28, 0.28, 'belly'); }
       else if (S === 'capybara') { add(0, bodyY + 0.05, 0, 1.45, 0.75, 0.8, 'body'); add(0.05, bodyY - 0.18, 0, 1.0, 0.24, 0.82, 'belly'); }
       else { add(0, bodyY, 0, 1.3, 0.6, 0.66, 'body'); add(0.05, bodyY - 0.2, 0, 0.9, 0.24, 0.68, 'belly'); }
@@ -112,7 +113,7 @@
       for (const [lx, lz] of [[-0.25, -0.2], [-0.25, 0.2], [0.25, -0.2], [0.25, 0.2]]) add(lx, 0.08, lz, 0.14, 0.14, 0.14, 'ear');
       add(0, bodyY, 0, 0.95, 0.7, 0.8, 'body'); add(0.18, bodyY - 0.12, 0, 0.55, 0.42, 0.82, 'belly');
       if (S === 'hedgehog') for (let i = 0; i < 12; i++) add(-0.36 + (i % 4) * 0.19, bodyY + 0.38 + (i % 2) * 0.06, -0.28 + Math.floor(i / 4) * 0.23, 0.11, i % 2 ? 0.24 : 0.16, 0.11, i % 2 ? 'quill' : 'nose');
-      hx = 0.48; hy = bodyY + 0.12; hs = 0.44;
+      hx = 0.48; hy = bodyY + 0.12; hs = 0.44; back = [-0.05, bodyY + 0.36, 0.8]; tail = [-0.5, bodyY - 0.1]; feet = [[-0.25, -0.2], [-0.25, 0.2], [0.25, -0.2], [0.25, 0.2]];
       add(hx, hy, 0, hs, hs, hs, S === 'hedgehog' ? 'belly' : 'body');
       add(hx + hs / 2 + 0.03, hy - 0.04, 0, 0.06, 0.06, 0.08, 'nose');
       for (const ez of [-0.11, 0.11]) add(hx + hs / 2 + 0.01, hy + 0.06, ez, 0.03, 0.07, 0.06, 'eye');
@@ -123,7 +124,7 @@
       add(0, 0.32, 0, 1.0, 0.36, 0.8, 'belly'); add(0, 0.52, 0, 0.9, 0.3, 0.7, 'body'); add(0, 0.7, 0, 0.6, 0.12, 0.5, 'body');
       for (const [sx, sz] of [[-0.2, -0.15], [0.2, 0.15], [0.2, -0.15], [-0.2, 0.15]]) add(sx, 0.79, sz, 0.14, 0.04, 0.14, 'ear');
       add(-0.56, 0.24, 0, 0.16, 0.1, 0.1, 'ear');
-      hx = 0.66 + Math.abs(wag) * 0.05; hy = 0.36; hs = 0.32;
+      hx = 0.66 + Math.abs(wag) * 0.05; hy = 0.36; hs = 0.32; back = [0, 0.86, 0.5]; tail = [-0.6, 0.26];
       add(hx, hy, 0, hs, hs, hs, 'ear');
       for (const ez of [-0.08, 0.08]) add(hx + hs / 2 + 0.01, hy + 0.05, ez, 0.03, 0.06, 0.05, 'eye');
       bodyGear(0.55, 0.8);
@@ -145,7 +146,7 @@
       add(0, bodyY, 0, 1.5, 0.3, 0.5, 'body'); add(0.05, bodyY - 0.1, 0, 1.2, 0.12, 0.52, 'belly');
       for (let i = 0; i < 4; i++) add(-0.85 - i * 0.2, bodyY - 0.02, wag * (1 + i * 0.4), 0.22 - i * 0.04, 0.14 - i * 0.02, 0.16 - i * 0.03, 'body');
       for (let i = 0; i < 5; i++) add(-0.35 + i * 0.22, bodyY + 0.19, 0, 0.1, 0.12 + (i === 2 ? 0.05 : 0), 0.08, 'ear');
-      hx = 0.82; hy = bodyY + 0.06; hs = 0.4;
+      hx = 0.82; hy = bodyY + 0.06; hs = 0.4; back = [-0.1, bodyY + 0.2, 0.5]; tail = [-1.4, bodyY]; feet = [[-0.5, -0.34], [-0.5, 0.34], [0.45, -0.34], [0.45, 0.34]];
       add(hx, hy, 0, hs + 0.12, hs, hs, 'body'); add(hx + 0.24, hy - 0.03, 0, 0.14, 0.12, 0.18, 'ear');
       for (const ez of [-0.12, 0.12]) add(hx + 0.14, hy + 0.1, ez, 0.05, 0.07, 0.05, 'eye');
       bodyGear(bodyY, 0.5);
@@ -154,7 +155,7 @@
       const r = 0.62;
       for (let i = 0; i < 12; i++) { const a = i * 0.55 + (options.reduced ? 0 : t * 0.3); add(Math.cos(a) * r * (1 - i * 0.05), 0.1 + i * 0.05, Math.sin(a) * r * (1 - i * 0.05), 0.34, 0.2, 0.34, i % 2 ? 'body' : 'belly'); }
       for (let i = 0; i < 4; i++) add(0.35 + i * 0.05, 0.72 + i * 0.16, 0, 0.26 - i * 0.02, 0.18, 0.26 - i * 0.02, 'body');
-      hx = 0.56; hy = 1.34; hs = 0.34;
+      hx = 0.56; hy = 1.34; hs = 0.34; tail = [-0.4, 0.2];
       add(hx, hy, 0, hs + 0.12, hs * 0.8, hs, 'body');
       add(hx + 0.26, hy - 0.02, 0, 0.14, 0.04, 0.04, 'tongue');
       for (const ez of [-0.1, 0.1]) add(hx + 0.14, hy + 0.06, ez, 0.04, 0.06, 0.05, 'eye');
@@ -171,7 +172,7 @@
           add(side * Math.cos(ang) * r, drop, Math.sin(ang) * r * 1.15, seg === 0 ? 0.34 : 0.3, 0.09, 0.09, seg === 1 ? 'quill' : 'ear', side * ang);
         }
       }
-      hx = 0.46; hy = bodyY + 0.06; hs = 0.3;
+      hx = 0.46; hy = bodyY + 0.06; hs = 0.3; back = [-0.02, bodyY + 0.3, 0.5];
       add(hx, hy, 0, hs, hs, hs, 'body');
       for (const ez of [-0.08, 0.08]) add(hx + hs / 2, hy + 0.05, ez, 0.03, 0.05, 0.04, 'eye');
       bodyGear(bodyY, 0.5);
@@ -180,11 +181,51 @@
       add(0, 0.62, 0, 0.56, 0.68, 0.52, 'body'); add(0.12, 0.55, 0, 0.32, 0.46, 0.54, 'belly');
       for (const wz of [-0.3, 0.3]) add(-0.04, 0.66 + (happy && !options.reduced ? Math.abs(Math.sin(t * 8)) * 0.08 : 0), wz, 0.4, 0.5, 0.08, 'ear');
       add(-0.38, 0.4, 0, 0.14, 0.5, 0.18, 'ear');
-      hx = 0.08; hy = 1.1; hs = 0.42;
+      hx = 0.08; hy = 1.1; hs = 0.42; back = [-0.12, 0.98, 0.5]; tail = [-0.42, 0.2];
       add(hx, hy, 0, hs, hs, hs, 'body');
       add(hx + 0.27, hy - 0.05, 0, 0.14, 0.16, 0.12, 'beak');
       for (const ez of [-0.13, 0.13]) add(hx + hs / 2 + 0.01, hy + 0.06, ez, 0.03, 0.08, 0.07, 'eye');
       bodyGear(0.62, 0.55);
+    }
+    // Huecos nuevos (espalda, patas, cola) y piezas sin modelo propio: forma genérica por hueco con su color.
+    function extras() {
+      const BY = Pet.BY_ID || {}, drawn = new Set(['jersey', 'hoodie', 'cape', 'collar', 'bandana', 'bowtie', 'scarf', 'bell', 'pearls', 'medal', 'gold', 'cap', 'headband', 'beanie', 'bow', 'straw', 'grad', 'tophat', 'star', 'crown', 'shades', 'glasses', 'sun', 'disguise', 'goggles', 'bone', 'teddy', 'cup', 'ball']);
+      for (const [slot, id] of Object.entries(eq)) {
+        if (!id || drawn.has(id) || !BY[id]) continue;
+        const c = 'item-' + id;
+        if (slot === 'feet') for (const [lx, lz] of feet) add(lx + 0.03, 0.08, lz, 0.28, id === 'wrist' ? 0.08 : 0.16, 0.26, c);
+        else if (slot === 'back' && back) {
+          if (id === 'wings') for (const z of [-1, 1]) add(back[0] - 0.05, back[1] + 0.12 + Math.abs(wag) * 0.1, z * (back[2] / 2 + 0.2), 0.42, 0.3, 0.06, c);
+          else if (id === 'minihoop') { add(back[0] - 0.15, back[1] + 0.3, 0, 0.06, 0.5, 0.06, 'steel'); add(back[0] - 0.1, back[1] + 0.58, 0, 0.04, 0.28, 0.4, 'net'); add(back[0] + 0.02, back[1] + 0.5, 0, 0.16, 0.03, 0.16, c); }
+          else add(back[0], back[1] + 0.08, 0, 0.42, 0.28, back[2] * 0.8, c);
+        } else if (slot === 'tail' && tail) { add(tail[0], tail[1] + wag * 0.2, wag * 0.6, 0.16, 0.14, 0.16, c); if (id === 'tailflag') add(tail[0] - 0.08, tail[1] + 0.16, wag * 0.6, 0.04, 0.2, 0.16, c); }
+        else if (shape === 'fin') continue;
+        else if (slot === 'head') add(hx - 0.02, hy + hs / 2 + 0.07, 0, hs * 0.9, id === 'helmet' ? 0.24 : 0.12, hs * 0.9, c);
+        else if (slot === 'face') add(hx + hs / 2 + 0.03, hy + (id === 'paint' ? -0.04 : 0.08), 0, 0.05, 0.1, hs * 0.9, c);
+        else if (slot === 'neck') { add(hx - hs * 0.38, hy - hs * 0.48, 0, 0.14, 0.12, hs * 1.08, c); if (id === 'whistle' || id === 'ring' || id === 'mvpmedal') add(hx + hs * 0.22, hy - hs * 0.72, 0, 0.06, 0.12, 0.12, c); }
+        else if (slot === 'body' && back) add(back[0] + 0.05, back[1] - 0.12, 0, shape === 'quad' ? 1.02 : 0.7, 0.46, back[2] + 0.06, c);
+        else if (slot === 'toy') add(0.95, 0.22, 0.62, 0.22, 0.22, 0.22, c);
+      }
+      // Suciedad, brillo, sueño y reacciones (la cara cambia con su estado, como en el fútbol).
+      if ((pet.dirt || 0) > 0 && back) for (let i = 0; i < pet.dirt * 2; i++) add(back[0] - 0.3 + i * 0.22, back[1] - 0.05 - (i % 2) * 0.18, (i % 2 ? 1 : -1) * back[2] * 0.5, 0.12, 0.08, 0.04, 'mud');
+      if ((pet.shine || 0) >= 0.9 && !options.reduced) for (let i = 0; i < 3; i++) { const a = t * 2 + i * 2.1; add(hx + Math.cos(a) * 0.6, hy + 0.3 + Math.sin(t * 3 + i) * 0.15, Math.sin(a) * 0.6, 0.06, 0.06, 0.06, 'spark'); }
+      if (asleep) { for (const c of cubes) if (c.color === 'eye') { c.sy = 0.02; c.color = 'nose'; } if (!options.reduced) for (let i = 0; i < 3; i++) { const k = ((t * 0.5 + i / 3) % 1); add(hx + 0.1 + k * 0.3, hy + hs / 2 + 0.2 + k * 0.6, 0, 0.08 - k * 0.03, 0.08 - k * 0.03, 0.02, 'zzz'); } }
+      if (react && react.k === 'love') for (let i = 0; i < 4; i++) { const k = (t - react.t0) / 1.4; add(hx - 0.3 + i * 0.2, hy + hs / 2 + 0.2 + k * 0.9 + (i % 2) * 0.1, (i - 1.5) * 0.15, 0.1, 0.1, 0.04, 'heart'); }
+      if (react && react.k === 'sad') for (let i = 0; i < 2; i++) add(hx + hs / 2, hy - 0.05 - ((t - react.t0) % 0.7) * 0.4, (i ? 1 : -1) * 0.12, 0.04, 0.06, 0.04, 'bubble');
+      // Decoración de su rincón (lo colocado), alrededor de la mascota.
+      const placed = pet.placed || {};
+      const P = (id, fn) => { if (placed[id]) fn(); };
+      P('rug', () => addStill(0.2, 0.01, 0.1, 2.6, 0.02, 1.6, 'cushion'));
+      P('bed', () => { addStill(-1.55, 0.08, -0.7, 0.9, 0.14, 0.7, 'cushion'); addStill(-1.55, 0.2, -1.0, 0.9, 0.2, 0.12, 'cushion'); });
+      P('bowl_food', () => { addStill(1.55, 0.06, 0.75, 0.32, 0.12, 0.32, 'steel'); if ((pet.hunger || 0) > 40) addStill(1.55, 0.13, 0.75, 0.24, 0.03, 0.24, 'wood'); });
+      P('bowl_water', () => { addStill(1.55, 0.06, 0.25, 0.32, 0.12, 0.32, 'steel'); if ((pet.thirst || 0) > 40) addStill(1.55, 0.13, 0.25, 0.24, 0.03, 0.24, 'water'); });
+      P('toybox', () => { addStill(-1.6, 0.18, 0.55, 0.5, 0.36, 0.4, 'wood'); addStill(-1.6, 0.4, 0.55, 0.16, 0.16, 0.16, 'orange'); });
+      P('hoop', () => { addStill(1.3, 0.9, -1.25, 0.07, 1.8, 0.07, 'steel'); addStill(1.12, 1.7, -1.25, 0.05, 0.42, 0.62, 'net'); addStill(0.95, 1.55, -1.25, 0.24, 0.03, 0.24, 'orange'); });
+      P('poster', () => { if (bg.id !== 'none') addStill(-0.4, 1.9, -2.03, 0.9, 1.1, 0.03, 'item-cap'); });
+      P('pennant', () => { addStill(0.4, 1.6, -2.0, 0.6, 0.18, 0.03, 'heart'); addStill(0.25, 1.48, -2.0, 0.3, 0.1, 0.03, 'heart'); });
+      P('plant', () => { addStill(-1.65, 0.16, -1.45, 0.3, 0.3, 0.3, 'wood'); addStill(-1.65, 0.46, -1.45, 0.42, 0.34, 0.42, 'leaf'); });
+      P('lamp', () => { addStill(1.7, 0.5, -0.4, 0.05, 1.0, 0.05, 'steel'); addStill(1.7, 1.05, -0.4, 0.24, 0.16, 0.24, 'spark'); });
+      ['trophy_local', 'trophy_regional', 'trophy_national'].forEach((id, i) => P(id, () => { const x = -0.7 + i * 0.4; addStill(x, 0.05, -1.5, 0.22, 0.1, 0.22, 'wood'); addStill(x, 0.22, -1.5, 0.14, 0.22, 0.14, i === 2 ? 'item-gold' : i === 1 ? 'grey' : 'wood'); }));
     }
     function bodyGear(bodyY, w) {
       if (eq.body === 'jersey' && shape !== 'quad') add(0.02, bodyY + 0.02, 0, 0.7, 0.4, w + 0.04, 'item-jersey');
@@ -228,6 +269,7 @@
     }
     if ((pet.tricks && ((pet.tricks.dribble || 0) >= 100 || (pet.tricks.fetch || 0) >= 100))) add(0.95, 0.2 + (options.reduced ? 0 : Math.abs(Math.sin(t * 5)) * 0.25), -0.55, 0.3, 0.3, 0.3, 'ball');
 
+    extras();
     const stage = pet.stage || (Pet.stageOf ? Pet.stageOf(pet) : 'adult');
     const K = 1.5 * (STAGE_SCALE[stage] || 1);
     for (const c of cubes) { c.x = c.x * K + 0.3; c.y *= K; c.z *= K; c.sx *= K; c.sy *= K; c.sz *= K; }

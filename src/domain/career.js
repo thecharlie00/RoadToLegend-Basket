@@ -272,6 +272,7 @@
     if (state.coach) { coachWeek(state, rng); Rpg.coachWeek(state, rng, Player); }
     Content.weeklyIncome(state);
     const petWeek = Pet.weekTick(state, Content.ensureLife(state));
+    { const lc = Content.ensureLife(state).counters || {}; Pet.grantCareer(state, { title: (lc.titles || 0) > 0, mvp: (lc.mvps || 0) > 0, allstar: (lc.allStarWins || 0) > 0 }); }
     if (petWeek && petWeek.mood) Content.applyEffects(state, { morale: petWeek.mood });
     if (petWeek && petWeek.extra) Content.applyEffects(state, { morale: petWeek.extra });
     Gear.ensure(state); Gear.weekTick(state);

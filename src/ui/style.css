@@ -821,3 +821,16 @@ main>.back:hover,main>.back:focus-visible{border-color:var(--accent);color:var(-
 .rpg-sum{font:400 1.2rem var(--disp);letter-spacing:.05em}.rpg-tree[open]>summary{margin-bottom:6px}
 .shop-slot{border-top:1px solid var(--line)}.shop-slot>summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;cursor:pointer;font:400 1.1rem var(--disp);letter-spacing:.05em}
 .shop-how>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted)}
+/* Mascota 5.6: escenario grande, estado sin cifras, premio a tiempo y gustos */
+.pet .pet-stage{grid-template-columns:1fr;justify-items:center}.pet .pet-stage canvas{max-width:340px}
+.pet-status{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.pet-status .chip{font-size:.85rem;padding:4px 8px}.chip.warn{background:color-mix(in srgb,var(--accent) 22%,var(--bg))}
+.pet-tabs{margin:10px 0}.pet .trick{grid-template-columns:1fr}.pet .item.on{border-color:var(--good)}
+.pet-reward{background:var(--raise);border:2px solid var(--accent);border-radius:10px;padding:10px 12px;margin:8px 0;display:grid;gap:8px;animation:petPulse 1s ease-in-out infinite alternate}
+@keyframes petPulse{from{box-shadow:0 0 0 0 rgba(255,178,30,.0)}to{box-shadow:0 0 0 6px rgba(255,178,30,.25)}}
+@media(prefers-reduced-motion:reduce){.pet-reward{animation:none}}
+.pet-likes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0}.pet-likes div{background:var(--raise);border-radius:6px;padding:6px 8px}.pet-likes dt{font-size:.72rem;color:var(--muted)}.pet-likes dd{margin:0;font-weight:700}
+.gch{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.gch .grow{display:grid;gap:3px;flex:1}.gch .track{display:block;height:6px;background:var(--bg);border-radius:3px;overflow:hidden}.gch .track i{display:block;height:100%;background:var(--accent)}.gch.done .track i{background:var(--good)}.gch.done b{color:var(--good)}
+.gch-new{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+/* El premio aparece flotando encima de la barra inferior: así se ve al instante, toques el truco que toques. */
+.pet-reward{position:fixed;left:14px;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:7;max-width:540px;margin:0 auto;background:var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.pet .tricks{grid-template-columns:1fr 1fr}

@@ -250,7 +250,8 @@ try {
     await page.locator('#pet-name').fill('Saltitos'); await click(page, 'pet-adopt');
     await page.locator('[data-action="pet-act"][data-act="play"]:not([data-toy])').click(); await page.waitForFunction(() => !CAA_APP.state.busy);
     assert.equal(await page.evaluate(() => CAA_APP.state.career.state.pet.name), 'Saltitos');
-    assert.equal(await page.evaluate(() => CAA_APP.state.career.state.pet.actionsLeft), 2);
+    assert.equal(await page.evaluate(() => CAA_APP.state.career.state.pet.v), 2, 'real-time pet');
+    await page.evaluate(() => { CAA_APP.state.career.state.pet.thirst = 40; });
     await page.locator('[data-action="pet-act"][data-act="water"]').click(); await page.waitForFunction(() => !CAA_APP.state.busy);
     assert.equal(await page.evaluate(() => CAA_APP.state.career.state.pet.thirst), 100);
     await tab(page, 'life'); await page.locator('[data-action="celebrate"]').first().click();
@@ -557,27 +558,59 @@ try {
     assert.equal(await page.locator('#pet3d').count(), 1);
     assert.equal(await page.evaluate(() => CAA_APP.state.career.summary.pet.species), 'dog');
     await pick('[data-action="pet-view"][data-view="style"]');
+    await page.evaluate(() => document.querySelectorAll('.pet details').forEach(d => { d.open = true; }));
     assert.equal(await page.locator('[data-action="pet-coat"]').count(), 10);
     assert.equal(await page.locator('[data-action="pet-bg"]').count(), 7);
     assert.equal(await page.locator('[data-action="pet-coat"][data-coat="gold"]').isDisabled(), true);
     assert.equal(await page.locator('[data-action="pet-coat"][data-coat="rainbow"]').isDisabled(), true);
     await pick('[data-action="pet-coat"][data-coat="blue"]');
     assert.equal(await page.evaluate(() => CAA_APP.state.career.summary.pet.coat), 'blue');
+    await page.evaluate(() => document.querySelectorAll('.pet details').forEach(d => { d.open = true; }));
     await pick('[data-action="pet-bg"][data-bg="club"]');
     assert.equal(await page.evaluate(() => CAA_APP.state.career.summary.pet.bg), 'club');
     const axeStyle = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     report.accessibility.push({ locale: 'es', tab: 'pet-style', violations: axeStyle.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })) });
     await pick('[data-action="pet-view"][data-view="info"]');
+    await page.evaluate(() => document.querySelectorAll('.pet details').forEach(d => { d.open = true; }));
     await page.locator('#pet-rename-name').fill('Rex');
     await pick('[data-action="pet-rename"]');
     assert.equal(await page.evaluate(() => CAA_APP.state.career.summary.pet.name), 'Rex');
     await pick('[data-action="pet-view"][data-view="care"]');
     assert.equal(await page.locator('[data-action="pet-act"][data-act="watch"]').count(), 0);
     assert.equal(await page.locator('[data-action="pet-act"][data-act="home"]').count(), 0);
-    assert.equal(await page.locator('[data-action="pet-act"][data-act="pat"]').isDisabled(), false);
+    assert.equal(await page.locator('[data-action="pet-act"][data-act="pat"]').count(), 7, 'six pat zones plus rough play');
     const style0 = await page.evaluate(() => CAA_APP.state.career.summary.life.style);
     await pick('[data-action="pet-act"][data-act="photo"]');
     assert.ok(await page.evaluate(s0 => CAA_APP.state.career.summary.life.style > s0, style0));
+    // Caricia en su zona favorita: la descubre y la marca con ❤️ (sin números en pantalla).
+    const fav = await page.evaluate(() => CAA_APP.state.career.state.pet.likes.zone);
+    await pick(`[data-action="pet-act"][data-act="pat"][data-zone="${fav}"]:not([data-kind])`);
+    assert.equal(await page.evaluate(() => CAA_APP.state.career.state.pet.last.key), 'patLove');
+    assert.match(await page.locator(`[data-act="pat"][data-zone="${fav}"]:not([data-kind])`).textContent(), /❤️/);
+    assert.equal(await page.locator('.pet-bars').count(), 0, 'no numeric meters');
+    // Truco con premio a tiempo (la acción va en local: responde al instante).
+    await pick('[data-action="pet-view"][data-view="tricks"]');
+    let tried = 0;
+    while (tried++ < 12) {
+      await page.evaluate(() => { CAA_APP.state.career.state.pet.energy = 100; });
+      await pick('[data-action="pet-act"][data-act="train"][data-trick="sit"]');
+      const rw = page.locator('[data-action="pet-act"][data-act="reward"][data-kind="pat"]');
+      if (await rw.count()) { await rw.dispatchEvent('click'); await page.waitForFunction(() => !CAA_APP.state.busy); break; }
+    }
+    assert.ok(await page.evaluate(() => (CAA_APP.state.career.state.pet.tricks.sit || 0) > 0), 'reward in time fixes learning');
+    // Tienda del día y vestidor con 8 huecos.
+    await page.evaluate(() => { CAA_APP.state.career.state.life.style = 999; CAA_APP.state.career.summary.life.style = 999; });
+    await pick('[data-action="pet-view"][data-view="shop"]');
+    assert.equal(await page.locator('[data-action="pet-buy"]').count(), 6);
+    await page.locator('[data-action="pet-buy"] >> nth=0').scrollIntoViewIfNeeded(); await page.locator('[data-action="pet-buy"] >> nth=0').dispatchEvent('click'); await page.waitForFunction(() => !CAA_APP.state.busy);
+    await pick('[data-action="pet-view"][data-view="style"]');
+    await page.locator('[data-action="pet-equip"] >> nth=0').dispatchEvent('click'); await page.waitForFunction(() => !CAA_APP.state.busy);
+    assert.ok(await page.evaluate(() => Object.keys(CAA_APP.state.career.summary.pet.equipped).length >= 1));
+    await pick('[data-action="pet-view"][data-view="out"]');
+    assert.equal(await page.locator('[data-action="pet-contest"]').count(), 3);
+    await pick('[data-action="pet-view"][data-view="info"]');
+    assert.ok(await page.locator('.pet-likes dd').count() === 6);
+    await pick('[data-action="pet-view"][data-view="care"]');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     report.accessibility.push({ locale: 'es', tab: 'pet', violations: axe.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })) });

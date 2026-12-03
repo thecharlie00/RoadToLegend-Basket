@@ -298,6 +298,11 @@
       "worker": false
     },
     {
+      "id": "petaudio",
+      "path": "src/platform/petaudio.js",
+      "worker": false
+    },
+    {
       "id": "reminders",
       "path": "src/platform/reminders.js",
       "worker": false

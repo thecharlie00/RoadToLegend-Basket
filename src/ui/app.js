@@ -240,6 +240,13 @@
       try { root.localStorage.setItem('caa.lastSlot', state.slot); } catch (_) {}
     } catch (err) { state.saveState = 'error'; state.saveError = t('save.failed') + ': ' + err.message; notify(state.saveError, true); }
   }
+  // Guardado diferido para acciones pequeñas y frecuentes (mascota): agrupa varias en un solo guardado y no bloquea la
+  // pantalla. Si la app pasa a segundo plano con un guardado pendiente, se guarda en ese momento.
+  let persistTimer = null;
+  function persistSoon(ms = 1500) { if (persistTimer) root.clearTimeout(persistTimer); persistTimer = root.setTimeout(() => { persistTimer = null; persistCareer(); }, ms); }
+  function persistFlush() { if (!persistTimer) return; root.clearTimeout(persistTimer); persistTimer = null; persistCareer(); }
+  if (doc && doc.addEventListener) doc.addEventListener('visibilitychange', () => { if (doc.hidden) persistFlush(); });
+  if (root.addEventListener) root.addEventListener('pagehide', persistFlush);
   async function acceptCareer(result) { const prev = state.career.summary; state.career.state = result.state; state.career.summary = result.summary; try { const q = juiceDiff(prev, result.summary); if (q.length) state.juice = (state.juice || []).concat(q); } catch (_) {} await persistCareer(); }
   function requestConfirm(name, el, text) { state.confirm = { name, el: el ? { dataset: Object.assign({}, el.dataset) } : null, text }; }
   async function action(name, el) {
@@ -387,7 +394,7 @@
     get NATIONS() { return NATIONS; },
     get NUMBERS() { return NUMBERS; },
     get abbrOf() { return abbrOf; },
-    get acceptCareer() { return acceptCareer; },
+    get acceptCareer() { return acceptCareer; }, get persistSoon() { return persistSoon; }, get persistFlush() { return persistFlush; },
     get action() { return action; },
     get animationId() { return animationId; }, set animationId(v) { animationId = v; },
     get arcadeGlCanvas() { return arcadeGlCanvas; }, set arcadeGlCanvas(v) { arcadeGlCanvas = v; },

@@ -103,11 +103,12 @@ test('pet parity: exotic species, six needs, growth, routes, contest tiers, supp
   Career.petOp(s, { op: 'adopt', species: 'capybara', name: 'Zen' });
   const Pet = require('../src/domain/pet.js');
   assert.ok(Pet.TRAITS.includes(s.pet.trait));
-  Career.petOp(s, { op: 'act', action: 'water' }); Career.petOp(s, { op: 'act', action: 'brush' });
-  assert.equal(s.pet.actionsLeft, Pet.PER_WEEK, 'quick care is free');
+  const now = new Date(2026, 11, 3, 12).getTime();
+  s.pet.thirst = 50; Career.petOp(s, { op: 'act', action: 'water', now }); Career.petOp(s, { op: 'act', action: 'brush', now });
+  assert.equal(s.pet.thirst, 100, 'no weekly care limit any more');
   Career.petOp(s, { op: 'supply', item: 'toy_frisbee' });
-  Career.petOp(s, { op: 'act', action: 'play', toy: 'toy_frisbee' });
-  assert.throws(() => Career.petOp(s, { op: 'act', action: 'walk', route: 'arena' }), /route locked/);
+  Career.petOp(s, { op: 'act', action: 'play', toy: 'toy_frisbee', now });
+  assert.throws(() => Career.petOp(s, { op: 'act', action: 'walk', route: 'arena', now }), /route locked/);
   assert.throws(() => Career.petOp(s, { op: 'contest', tier: 'national' }), /locked/);
   for (let w = 0; w < 40; w++) { if (s.life.pendingEvent) Career.chooseEvent(s, 'a'); Career.advanceWeek(s, { type: 'play' }); }
   assert.notEqual(Pet.stageOf(s.pet), 'baby');

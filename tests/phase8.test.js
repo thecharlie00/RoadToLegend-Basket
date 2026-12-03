@@ -163,37 +163,39 @@ test('hero last shot in the live match is decided by the buzzer minigame timing'
 
 const Pet = require('../src/domain/pet.js');
 
-test('pet: adopt, weekly care limit, deterministic tricks, contests, items and real effect on the owner', () => {
+test('pet: adopt, real-time care, deterministic tricks with rewards, contests, items and a soft effect on the owner', () => {
   const run = () => {
     const s = Career.createCareer({ seed: 'pet-test', mode: 'player' });
     Career.chooseEvent(s, 'b');
-    Career.petOp(s, { op: 'adopt', species: 'dog', name: 'Rebote' });
+    let now = new Date(2026, 11, 3, 10).getTime();
+    Career.petOp(s, { op: 'adopt', species: 'dog', name: 'Rebote', now });
     assert.throws(() => Career.petOp(s, { op: 'adopt', species: 'cat' }), /already/);
-    for (let w = 0; w < 30; w++) {
-      Career.petOp(s, { op: 'act', action: 'feed' });
-      Career.petOp(s, { op: 'act', action: 'cuddle' });
-      const next = Pet.TRICKS.find(t => (s.pet.tricks[t.id] || 0) < 100);
-      try { Career.petOp(s, { op: 'act', action: 'train', trick: next.id }); } catch (_) { Career.petOp(s, { op: 'act', action: 'play' }); }
-      Career.petOp(s, { op: 'act', action: w % 2 ? 'walk' : 'play' });
-      assert.throws(() => Career.petOp(s, { op: 'act', action: 'bath' }), /no pet actions/);
-      if (w % 5 === 4) Career.petOp(s, { op: 'contest' });
+    s.life.cash += 100000;
+    for (let w = 0; w < 12; w++) {
+      Career.petOp(s, { op: 'act', action: 'feed', now });
+      Career.petOp(s, { op: 'act', action: 'cuddle', now });
+      for (const id of ['sit', 'paw', 'jump', 'lie']) for (let i = 0; i < 4; i++) { now += 30e3; s.pet.energy = 100; Career.petOp(s, { op: 'act', action: 'train', trick: id, now }); now += 500; Career.petOp(s, { op: 'act', action: 'reward', kind: 'pat', now }); }
+      Career.petOp(s, { op: 'act', action: 'walk', route: 'park', now });
+      if (w % 3 === 2) Career.petOp(s, { op: 'contest', tier: 'local', cat: 'tricks', now });
       if (s.life.pendingEvent) Career.chooseEvent(s, 'a');
       Career.advanceWeek(s, { type: 'play' });
+      now += Pet.DAY;
     }
     return s;
   };
   const a = run(), b = run();
   assert.deepEqual(a.pet, b.pet);
   assert.ok(Pet.learned(a.pet).length >= 3, 'learned ' + Pet.learned(a.pet).length);
-  assert.ok(a.pet.contests.played >= 5);
+  assert.ok(a.pet.contests.played >= 4);
   assert.ok(a.life.achievements.includes('pet-1'));
   a.life.style += 100;
-  Career.petOp(a, { op: 'buy', item: 'cap' }); Career.petOp(a, { op: 'equip', item: 'cap' });
-  assert.equal(a.pet.equipped.head, 'cap');
+  const today = Pet.stock(a.pet, Date.now());
+  Career.petOp(a, { op: 'buy', item: today[0], now: Date.now() }); Career.petOp(a, { op: 'equip', item: today[0], now: Date.now() });
+  assert.equal(a.pet.equipped[Pet.BY_ID[today[0]].slot], today[0]);
   assert.ok(Career.validate(Career.resume(Career.serialize(a))).ok);
-  // descuido: la mascota triste baja la moral del dueño
-  const owners = [95, 10].map(h => { const s = Career.createCareer({ seed: 'pet-mood', mode: 'player' }); Career.petOp(s, { op: 'adopt', species: 'cat' }); for (const k of ['hunger', 'thirst', 'hygiene', 'energy', 'fun', 'affection']) s.pet[k] = h > 50 ? 100 : 12; if (h > 50) s.pet.energy = 60; Career.advanceWeek(s, { type: 'rest' }); return s.player.morale; });
-  assert.equal(owners[0] - owners[1], 3, 'happy pet +1 morale, sad pet -2');
+  // descuido: una mascota triste y con poco vínculo baja la moral; una feliz y unida la sube (sin cifras a la vista)
+  const owners = [95, 10].map(h => { const s = Career.createCareer({ seed: 'pet-mood', mode: 'player' }); Career.petOp(s, { op: 'adopt', species: 'cat' }); for (const k of Pet.NEEDS) s.pet[k] = h > 50 ? 100 : 12; s.pet.bond = h > 50 ? 95 : 5; s.pet.happiness = Pet.mood(s.pet); Career.advanceWeek(s, { type: 'rest' }); return s.player.morale; });
+  assert.ok(owners[0] - owners[1] >= 2, 'happy pet lifts morale ' + owners.join('/'));
 });
 
 const Playoffs = require('../src/domain/playoffs.js');

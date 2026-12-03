@@ -32,7 +32,8 @@
         if (!ui.petRenderer || ui.petCanvas !== canvas) { if (ui.petRenderer) ui.petRenderer.dispose(); ui.petCanvas = canvas; ui.petRenderer = CAA.Voxel.createRenderer(canvas, { onContextLost: () => { ui.petRenderer = null; ui.petCanvas = null; } }); }
         const reduced = CAA.A11Y.reduced(state.settings);
         const club = state.career.summary && state.career.summary.club;
-        ui.petRenderer.draw(CAA.PetVox.geometry(Object.assign({ stage: CAA.Pet.stageOf(pet) }, pet), { colorMode: state.settings.colorMode, highContrast: state.settings.highContrast, t: root.performance.now() / 1000, reduced, clubColors: CAA.Crest && CAA.Crest.colors && club ? CAA.Crest.colors(club) : null }), 'avatar');
+        const now = Date.now(); if (!ui.petPeek || ui.petPeek.src !== pet || now - ui.petPeek.at > 5000) ui.petPeek = { src: pet, at: now, v: CAA.Pet.peek(pet, now) };
+        ui.petRenderer.draw(CAA.PetVox.geometry(Object.assign({ stage: CAA.Pet.stageOf(pet) }, ui.petPeek.v), { colorMode: state.settings.colorMode, highContrast: state.settings.highContrast, t: root.performance.now() / 1000, reduced, react: state.petReact, clubColors: CAA.Crest && CAA.Crest.colors && club ? CAA.Crest.colors(club) : null }), 'avatar');
         if (!reduced && !doc.hidden) { if (ui.petTimer) root.clearTimeout(ui.petTimer); ui.petTimer = root.setTimeout(drawPet, 90); }
       } catch (_) { canvas.hidden = true; }
     }
@@ -195,7 +196,7 @@
       const row = (tab, ico, title, sub, badge) => `<button class="row-link me-row" data-tab="${tab}"><span class="ico" aria-hidden="true">${CAA.Icons.svg(ico)}</span><span><b>${title}</b><small>${esc(sub)}</small></span>${badge ? `<span class="tag led">${esc(badge)}</span>` : '<span aria-hidden="true">›</span>'}</button>`;
       const per = (v, gp) => (v / Math.max(1, gp)).toFixed(1);
       const statSub = p && p.stats && p.stats.gp ? t('me.hub.statsSub', { pts: per(p.stats.pts, p.stats.gp), reb: per(p.stats.reb, p.stats.gp), ast: per(p.stats.ast, p.stats.gp) }) : s.club ? t('me.hub.recordSub', { w: s.club.wins, l: s.club.losses }) : t('me.hub.statsEmpty');
-      const fam = s.family, lifeSub = [fam && fam.partner ? fam.partner.name : null, s.pet ? s.pet.name : null, t('me.hub.fame', { n: life.fame || 0 })].filter(Boolean).join(' · ');
+      const fam = s.family, lifeSub = [fam && fam.partner ? fam.partner.name : null, s.pet ? s.pet.name + (CAA.Pet.wants(CAA.Pet.peek(s.pet, Date.now())) ? ' 🐾' : '') : null, t('me.hub.fame', { n: life.fame || 0 })].filter(Boolean).join(' · ');
       const pend = life.pendingArcade || life.pendingPractice;
       const rows = [
         r ? row('talents', 'star', t('rpg.title'), t('me.hub.talentsSub', { lvl: r.level }), r.points ? t('rpg.points', { n: r.points }) : '') : '',
@@ -288,13 +289,13 @@
         <p class="muted small">${t('pet.parrot.privacy')}</p>
       </section>`;
     }
+    // ===== Mascota 5.6 (calco de ui-pets + pet-world del fútbol): vive en tiempo real y no enseña cifras =====
     function renderPet(s) {
-      const pet = s.pet, P = CAA.Pet;
-      if (!pet) {
+      const P = CAA.Pet;
+      if (!s.pet) {
         const sp = state.petSpecies || 'dog';
         const cash = s.life ? s.life.cash : 0;
         const group = k => Object.keys(P.SPECIES).filter(x => !!P.SPECIES[x].exotic === (k === 'exotic'));
-        // Adopción sencilla: solo los nombres; el detalle de la especie elegida, debajo; las exóticas, plegadas.
         const btn = k => `<button class="pick" data-action="pet-species" data-species="${k}" aria-pressed="${k === sp}"><b>${t('pet.species.' + k)}</b></button>`;
         const S = P.SPECIES[sp], exoticOpen = !!S.exotic;
         return `<section class="card pet"><h3>${t('pet.title')}</h3><p class="muted small">${t('pet.adoptDesc')}</p>
@@ -305,72 +306,114 @@
           <button class="cta" data-action="pet-adopt" ${P.SPECIES[sp].exotic && cash < P.EXOTIC_COST ? 'disabled' : ''}>${t('pet.adopt')}</button>
           <p class="muted small">${t('pet.noDeath')}</p></section>`;
       }
-      const SP = P.SPECIES[pet.species], stage = P.stageOf(pet), wk = state.career.state.week;
-      const view = state.petView === 'style' || state.petView === 'info' ? state.petView : 'care';
-      const learnedN = P.learned(pet).length;
-      const msg = pet.last ? t('pet.msg.' + pet.last.key, { name: pet.name, trick: pet.last.trick ? t('pet.trick.' + pet.last.trick) : '', route: pet.last.route ? t('pet.route.' + pet.last.route) : '', stage: pet.last.stage ? t('pet.stage.' + pet.last.stage) : '', tier: pet.last.tier ? t('pet.tier.' + pet.last.tier) : '', toy: pet.last.toy ? t('pet.supply.' + pet.last.toy) : '', x: pet.last.x || '' }) : '';
-      const canContest = pet.lastContestWeek < 0 || wk - pet.lastContestWeek >= 4;
-      const none = pet.actionsLeft <= 0, quick = pet.quick || {};
-      const clubColors = CAA.Crest && CAA.Crest.colors && s.club ? CAA.Crest.colors(s.club) : [];
-      const tab = (k, label) => `<button class="pick" data-action="pet-view" data-view="${k}" aria-pressed="${view === k}"><b>${label}</b></button>`;
-      const tabs = `<div class="pick-grid three" role="group" aria-label="${t('pet.views')}">${tab('care', t('pet.view.care'))}${tab('style', t('pet.view.style'))}${tab('info', t('pet.view.info'))}</div>`;
+      const now = Date.now(), pet = P.peek(s.pet, now), SP = P.SPECIES[pet.species], stage = P.stageOf(pet), life = s.life || { cash: 0, style: 0 };
+      const loc0 = CAA.I18N.getLocale(), money = n => n.toLocaleString(loc0) + ' €';
+      const VIEWS = ['care', 'tricks', 'out', 'style', 'shop', 'info'];
+      const view = VIEWS.includes(state.petView) ? state.petView : 'care';
+      const itemName = id => t((String(id).startsWith('trophy_') || (P.DECOR.some(d => d.id === id) && !P.BY_ID[id]) ? 'pet.decor.' : 'pet.item.') + id);
+      const L = pet.last || {};
+      const evText = e => e.startsWith('acc:') ? t('pet.walkEv.acc', { item: itemName(e.slice(4)) }) : t('pet.walkEv.' + e);
+      const msg = L.key ? t('pet.msg.' + L.key, { name: pet.name, trick: L.trick ? t('pet.trick.' + L.trick) : '', other: L.other ? t('pet.trick.' + L.other) : '', route: L.route ? t('pet.route.' + L.route) : '', stage: L.stage ? t('pet.stage.' + L.stage) : '', tier: L.tier ? t('pet.tier.' + L.tier) : '', toy: L.toy ? t('pet.supply.' + L.toy) : '', zone: L.zone ? t('pet.zone.' + L.zone) : '', item: L.item ? itemName(L.item) : '', x: L.x || '' })
+        + (L.events && L.events.length ? ' ' + L.events.map(evText).join(' · ') : '') : '';
+      const hearts = n => '♥'.repeat(Math.max(1, Math.ceil(n / 20))) + '♡'.repeat(5 - Math.max(1, Math.ceil(n / 20)));
+      const NICON = { hunger: '🍖', thirst: '💧', hygiene: '🫧', energy: '💤', fun: '🎾', affection: '🤲' };
+      const needs = P.need(pet), ex = P.expr(pet);
+      const status = `<div class="pet-status" role="status"><span class="chip">${t('pet.expr.' + ex)}</span>${needs.length ? needs.map(k => `<span class="chip warn">${NICON[k]} ${t('pet.needs.' + k)}</span>`).join('') : `<span class="chip">😊 ${t('pet.needs.ok')}</span>`}<span class="chip" aria-label="${t('pet.bond')}" title="${t('pet.bond')}">${hearts(pet.bond)}</span></div>`;
+      const tab = (k, ico) => `<button class="pick" data-action="pet-view" data-view="${k}" aria-pressed="${view === k}"><b>${ico} ${t('pet.view.' + k)}</b></button>`;
+      const tabs = `<div class="pick-grid three pet-tabs" role="group" aria-label="${t('pet.views')}">${tab('care', '🏠')}${tab('tricks', '🎓')}${tab('out', '🌳')}${tab('style', '🎀')}${tab('shop', '🛍')}${tab('info', '📒')}</div>`;
       const head = `<div class="guide-head"><h3>${esc(pet.name)}</h3><span class="tag">${t('pet.species.' + pet.species)} · ${t('pet.stage.' + stage)} · ${t('pet.trait.' + pet.trait)}</span></div>
-        <div class="pet-stage"><canvas id="pet3d" role="img" aria-label="${t('pet.canvas', { name: esc(pet.name) })}"></canvas><div class="pet-bars">${P.NEEDS.map(k => meter(t('pet.' + k), pet[k])).join('')}${meter(t('pet.bond'), pet.bond)}</div></div>
+        <div class="pet-stage"><canvas id="pet3d" role="img" aria-label="${t('pet.canvas', { name: esc(pet.name) })}"></canvas></div>${status}
         ${msg ? `<p class="pet-msg" role="status">${esc(msg)}</p>` : ''}`;
+      const btn = (act, ico, label, extra = '', dis = false, small = '') => `<button class="option center" data-action="pet-act" data-act="${act}" ${extra} ${dis ? 'disabled' : ''}><b>${ico} ${label}</b>${small ? `<small>${small}</small>` : ''}</button>`;
+      const asleep = !!pet.sleep, inv = pet.inv || {}, toys = pet.toys || [];
       let body = '';
       if (view === 'care') {
-        const qBtn = (a, ico, used) => `<button class="option center" data-action="pet-act" data-act="${a}" ${used ? 'disabled' : ''}><b>${ico} ${t('pet.act.' + a)}</b></button>`;
-        const care = qBtn('cuddle', '🤗', pet.cuddled) + qBtn('water', '💧', quick.water) + qBtn('brush', '🪮', quick.brush);
-        const inv = pet.inv || {}, toys = pet.toys || [];
-        const actBtn = (a, ico, extra = '', dis = false) => P.careAllowed(pet, a) ? `<button class="option center" data-action="pet-act" data-act="${a}" ${extra} ${none || dis ? 'disabled' : ''}><b>${ico} ${t('pet.act.' + a)}</b></button>` : '';
-        const main = [`<button class="option center" data-action="pet-act" data-act="feed" ${none ? 'disabled' : ''}><b>🍖 ${t('pet.act.feed')}</b></button>`,
-          `<button class="option center" data-action="pet-act" data-act="feed" data-food="food_prem" ${none || (!(inv.food_prem > 0) && s.life.cash < 300) ? 'disabled' : ''}><b>🥩 ${t('pet.act.premium')}</b><small>${t('pet.left', { n: inv.food_prem || 0 })}</small></button>`,
-          `<button class="option center" data-action="pet-act" data-act="feed" data-food="treats" ${none || !(inv.treats > 0) ? 'disabled' : ''}><b>🦴 ${t('pet.act.treat')}</b><small>${t('pet.left', { n: inv.treats || 0 })}</small></button>`,
-          `<button class="option center" data-action="pet-act" data-act="bath" ${none ? 'disabled' : ''}><b>🛁 ${t('pet.act.bath')}</b></button>`,
-          `<button class="option center" data-action="pet-act" data-act="play" ${none ? 'disabled' : ''}><b>🏀 ${t('pet.act.play')}</b></button>`,
-          actBtn('pat', '🤲'), actBtn('watch', '👀'), actBtn('photo', '📸'),
-          actBtn('spa', '💆', '', s.life.cash < P.SPA_COST), actBtn('home', '🏠')].filter(Boolean)
-          .concat(toys.map(k => `<button class="option center" data-action="pet-act" data-act="play" data-toy="${k}" ${none ? 'disabled' : ''}><b>🎾 ${t('pet.supply.' + k)}</b></button>`)).join('');
-        const routes = SP.walks ? Object.entries(P.ROUTES).map(([k, r]) => `<button class="option center" data-action="pet-act" data-act="walk" data-route="${k}" ${none || pet.bond < r.bond ? 'disabled' : ''}><b>🌳 ${t('pet.route.' + k)}</b><small>${pet.bond < r.bond ? t('pet.needBond', { n: r.bond }) : t('pet.walk')}</small></button>`).join('') : `<p class="muted small">${t('pet.noWalk')}</p>`;
-        const tricks = P.TRICKS.map(tr => { const pr = pet.tricks[tr.id] || 0, cant = tr.diff > SP.maxTrick; return `<button class="trick ${pr >= 100 ? 'done' : ''}" data-action="pet-act" data-act="train" data-trick="${tr.id}" ${none || pr >= 100 || cant ? 'disabled' : ''}><span><b>${t('pet.trick.' + tr.id)}</b><small>${cant ? t('pet.cannot') : '★'.repeat(tr.diff)}</small></span><span class="track" aria-hidden="true"><i style="width:${pr}%"></i></span><span class="muted small">${pr >= 100 ? t('pet.learned') : pr + '%'}</span></button>`; }).join('');
-        const tiers = Object.keys(P.CONTESTS).map(k => { const open = P.contestOpen(pet, k); return `<button class="option center" data-action="pet-contest" data-tier="${k}" ${!open || !canContest ? 'disabled' : ''}><b>🏆 ${t('pet.tier.' + k)}</b><small>${open ? t('pet.tierWins', { n: (pet.contests.wins || {})[k] || 0 }) : t('pet.tierLocked')}</small></button>`; }).join('');
-        const supplies = P.SUPPLIES.map(x => { const own = x.kind === 'toy' && toys.includes(x.id); return `<div class="item"><span aria-hidden="true">${x.kind === 'toy' ? '🎾' : '🍖'}</span><span><b>${t('pet.supply.' + x.id)}</b><small>${x.qty ? '×' + x.qty + ' · ' : ''}${x.price.toLocaleString(CAA.I18N.getLocale())} €</small></span>${own ? `<span class="tag">${t('pet.owned')}</span>` : `<button class="small-btn" data-action="pet-supply" data-item="${x.id}" ${s.life.cash < x.price ? 'disabled' : ''}>${t('life.buy')}</button>`}</div>`; }).join('');
-        const album = (pet.album || []).slice().reverse().slice(0, 8).map(m => `<li><span class="muted">${seasonLabel(m.year)} · ${t('pet.week', { n: m.week })}</span> ${esc(t('pet.album.' + m.key, { name: pet.name, x: m.x ? (m.key === 'trick' ? t('pet.trick.' + m.x) : m.key === 'route' ? t('pet.route.' + m.x) : m.key === 'grew' ? t('pet.stage.' + m.x) : m.key === 'contestWin' ? t('pet.tier.' + m.x) : m.key === 'toy' ? t('pet.supply.' + m.x) : m.x) : '' }))}</li>`).join('');
-        body = `${parrotPanel(pet)}<p class="eyebrow">${t('pet.quick')}</p><div class="pick-grid three">${care}</div>
-          <p class="eyebrow">${t('pet.actionsLeft', { n: pet.actionsLeft })}</p><div class="pick-grid three">${main}</div>
-          <details><summary>${t('pet.walks')}</summary><div class="pick-grid">${routes}</div></details>
-          <details><summary>${t('pet.tricks', { n: learnedN, total: P.TRICKS.length })}</summary><div class="tricks">${tricks}</div></details>
-          <details><summary>${t('pet.contests', { won: pet.contests.won, played: pet.contests.played })}</summary>${canContest ? '' : `<p class="muted small">${t('pet.contestWait')}</p>`}<div class="pick-grid three">${tiers}</div></details>
-          <details><summary>${t('pet.shopSupplies')}</summary><div class="shop">${supplies}</div></details>
-          ${album ? `<details><summary>${t('pet.albumTitle')}</summary><ul class="news">${album}</ul></details>` : ''}`;
+        const care = [btn('feed', '🍖', t('pet.act.feed'), '', asleep),
+          btn('feed', '🥩', t('pet.act.premium'), 'data-food="food_prem"', asleep || (!(inv.food_prem > 0) && life.cash < 300), t('pet.left', { n: inv.food_prem || 0 })),
+          btn('feed', '🦴', t('pet.act.treat'), 'data-food="treats"', asleep || !(inv.treats > 0), t('pet.left', { n: inv.treats || 0 })),
+          pet.species !== 'fish' ? btn('water', '💧', t('pet.act.water'), '', asleep) : '',
+          btn('bath', '🛁', t('pet.act.bath'), '', asleep),
+          P.careAllowed(pet, 'brush') ? btn('brush', '🪮', t('pet.act.brush'), '', asleep) : '',
+          btn('cuddle', '🤗', t('pet.act.cuddle')),
+          asleep ? btn('wake', '☀️', t('pet.act.wake')) : btn('sleep', '🌙', t('pet.act.sleep'), '', pet.energy > 85),
+          P.careAllowed(pet, 'watch') ? btn('watch', '👀', t('pet.act.watch')) : '',
+          P.careAllowed(pet, 'spa') ? btn('spa', '💆', t('pet.act.spa'), '', asleep || life.cash < P.SPA_COST, money(P.SPA_COST)) : '',
+          P.careAllowed(pet, 'home') ? btn('home', '🏠', t('pet.act.home'), '', asleep) : '',
+          btn('photo', '📸', t('pet.act.photo'))].filter(Boolean).join('');
+        const found = pet.found || {};
+        const zones = P.careAllowed(pet, 'pat') ? `<p class="eyebrow">${t('pet.patTitle')}</p><div class="pick-grid three pet-zones">${P.ZONES.map(z => `<button class="pick" data-action="pet-act" data-act="pat" data-zone="${z}"><b>${found.zone === z ? '❤️ ' : found.hate === z ? '😾 ' : ''}${t('pet.zone.' + z)}</b></button>`).join('')}</div>
+          <div class="row"><button class="small-btn" data-action="pet-act" data-act="pat" data-zone="back" data-kind="rough">🙌 ${t('pet.act.rough')}</button></div><p class="muted small">${t('pet.patNote')}</p>` : '';
+        const play = [btn('play', '🏀', t('pet.act.play'), '', asleep)].concat(toys.map(k => btn('play', found.toy === k ? '❤️' : '🎾', t('pet.supply.' + k), `data-toy="${k}"`, asleep))).join('');
+        body = `${parrotPanel(pet)}<div class="pick-grid three">${care}</div>${zones}<p class="eyebrow">${t('pet.playTitle')}</p><div class="pick-grid three">${play}</div>`;
+      } else if (view === 'tricks') {
+        const pend = pet.pend, live = pend && (pend.r === 'ok' || pend.r === 'half') && now - pend.t <= P.REWARD_WINDOW;
+        const rewardBox = live ? `<div class="pet-reward" role="alert"><b>${t(pend.r === 'ok' ? 'pet.rewardNow' : 'pet.rewardHalf', { trick: t('pet.trick.' + pend.k) })}</b><div class="row">
+          <button class="small-btn primary" data-action="pet-act" data-act="reward" data-kind="pat">🤲 ${t('pet.reward.pat')}</button>
+          <button class="small-btn primary" data-action="pet-act" data-act="reward" data-kind="treat" ${inv.treats > 0 ? '' : 'disabled'}>🦴 ${t('pet.reward.treat')} · ${inv.treats || 0}</button></div></div>` : '';
+        const TIER = ['pet.tier0', 'pet.tier1', 'pet.tier2', 'pet.tier3'];
+        const group = cat => P.TRICKS.filter(x => x.cat === cat).map(x => { const okT = P.trickOk(pet, x.id), m = pet.tricks[x.id] || 0, tr = P.tierOf(m);
+          return `<button class="trick ${tr === 3 ? 'done' : ''}" data-action="pet-act" data-act="train" data-trick="${x.id}" ${!okT || asleep || live ? 'disabled' : ''}><span><b>${t('pet.trick.' + x.id)}</b><small>${okT ? '★'.repeat(tr) + '☆'.repeat(3 - tr) + ' · ' + t(TIER[tr]) : x.bond && pet.bond < x.bond ? t('pet.trickBond') : t('pet.cannot')}</small></span></button>`; }).join('');
+        body = `${rewardBox}<p class="muted small">${t('pet.tricksHow')}</p>
+          <p class="eyebrow">${t('pet.trickCat.b')}</p><div class="tricks">${group('b')}</div>
+          <p class="eyebrow">${t('pet.trickCat.k')}</p><div class="tricks">${group('k')}</div>
+          <p class="eyebrow">${t('pet.trickCat.s')}</p><div class="tricks">${group('s')}</div>`;
+      } else if (view === 'out') {
+        const hrs = ms => Math.max(1, Math.ceil(ms / P.H));
+        const routes = SP.walks ? Object.entries(P.ROUTES).map(([k, r]) => { const open = P.routeOk(pet, k), ready = P.walkReady(pet, k, now), wait = (pet.walkT[k] || 0) + P.WALK_COOLDOWN - now;
+          return btn('walk', '🌳', t('pet.route.' + k), `data-route="${k}"`, !open || !ready || asleep, !open ? t('pet.routeLocked', { n: r.min }) : !ready ? t('pet.rest', { n: hrs(wait) }) : t('pet.walk')); }).join('') : `<p class="muted small">${t('pet.noWalk')}</p>`;
+        const cat = state.petCat === 'tricks' ? 'tricks' : 'style';
+        const tiers = Object.entries(P.CONTESTS).map(([k, c]) => { const open = P.contestOpen(pet, k), ready = P.contestReady(pet, k, now), wait = (pet.contT[k] || 0) + P.CONTEST_COOLDOWN - now;
+          return `<button class="option center" data-action="pet-contest" data-tier="${k}" ${!open || !ready || asleep || life.cash < c.fee ? 'disabled' : ''}><b>🏆 ${t('pet.tier.' + k)}</b><small>${!open ? t('pet.tierLocked') : !ready ? t('pet.rest', { n: hrs(wait) }) : (cat === 'style' ? t('pet.theme', { theme: t('pet.tag.' + P.contestTheme(k, now)) }) + ' · ' : '') + money(c.fee)}</small><small>${t('pet.tierWins', { n: (pet.contests.wins || {})[k] || 0 })}</small></button>`; }).join('');
+        const seg = `<div class="pick-grid" role="group" aria-label="${t('pet.contestCat')}"><button class="pick" data-action="pet-cat" data-cat="style" aria-pressed="${cat === 'style'}"><b>🎀 ${t('pet.cat.style')}</b></button><button class="pick" data-action="pet-cat" data-cat="tricks" aria-pressed="${cat === 'tricks'}"><b>🎓 ${t('pet.cat.tricks')}</b></button></div>`;
+        body = `<p class="eyebrow">${t('pet.walks')}</p><div class="pick-grid">${routes}</div><p class="muted small">${t('pet.walkNote')}</p>
+          <p class="eyebrow">${t('pet.contests', { won: pet.contests.won, played: pet.contests.played })}</p>${seg}<p class="muted small">${t(cat === 'style' ? 'pet.catStyleNote' : 'pet.catTricksNote')}</p><div class="pick-grid three">${tiers}</div>`;
       } else if (view === 'style') {
+        const clubColors = CAA.Crest && CAA.Crest.colors && s.club ? CAA.Crest.colors(s.club) : [];
         const coat = pet.coat || 'nat', bg = pet.bg || 'none';
         const coats = P.COATS.map(c => { const on = coat === c.id, open = P.coatOpen(pet, c.id); return `<button class="swatch-btn" data-action="pet-coat" data-coat="${c.id}" aria-pressed="${on}" ${on ? '' : open ? '' : 'disabled'} title="${open ? esc(t('pet.coat.' + c.id)) : esc(t(c.lock === 'national' ? 'pet.lockedNational' : 'pet.lockedRegional'))}"><span class="coat-dot" style="background:${c.sample || '#c58a4a'}" aria-hidden="true"></span><small>${open ? '' : '🔒 '}${t('pet.coat.' + c.id)}</small></button>`; }).join('');
         const bgs = P.BACKGROUNDS.map(b => { const on = bg === b.id; return `<button class="swatch-btn" data-action="pet-bg" data-bg="${b.id}" aria-pressed="${on}"><span class="coat-dot" style="${b.color ? `background:${b.color}` : b.club ? `background:linear-gradient(135deg, ${esc(clubColors[0] || '#1b2140')} 50%, ${esc(clubColors[1] || '#141a2e')} 50%)` : 'background:#1b2140'}" aria-hidden="true"></span><small>${t('pet.bg.' + b.id)}</small></button>`; }).join('');
-        const slotGroups = P.SLOTS.map(sl => { const list = P.ITEMS.filter(i => i.slot === sl && (!i.prize || pet.owned.includes(i.id))); return list.length ? `<p class="eyebrow">${t('pet.slot.' + sl)}</p><div class="shop">${list.map(i => { const owned = pet.owned.includes(i.id), on = pet.equipped[sl] === i.id; return `<div class="item"><span class="swatch" style="background:${i.color}" aria-hidden="true"></span><span><b>${t('pet.item.' + i.id)}</b><small>${t('pet.rarity.' + i.rarity)}${owned ? '' : ' · ' + i.cost + ' ' + t('life.style')}</small></span>${owned ? `<button class="small-btn" data-action="pet-equip" data-item="${i.id}">${on ? t('pet.unequip') : t('life.equip')}</button>` : `<button class="small-btn" data-action="pet-buy" data-item="${i.id}" ${s.life.style < i.cost ? 'disabled' : ''}>${t('life.buy')}</button>`}</div>`; }).join('')}</div>` : ''; }).join('');
-        const prizes = P.ITEMS.filter(i => i.prize && !pet.owned.includes(i.id)).map(i => `<span class="chip">🔒 ${t('pet.item.' + i.id)}</span>`).join('');
-        body = `<p class="eyebrow">${t('pet.coatTitle')}</p><div class="pick-grid swatches">${coats}</div>
-          <p class="eyebrow">${t('pet.bgTitle')}</p><div class="pick-grid swatches">${bgs}</div>
-          <p class="eyebrow">${t('pet.shop')}</p>${slotGroups}
-          ${prizes ? `<p class="eyebrow">${t('pet.prizes')}</p><p class="muted small">${t('pet.prizesNote')}</p><p>${prizes}</p>` : ''}
-          <details><summary>${t('pet.shopSupplies')}</summary><div class="shop">${P.SUPPLIES.map(x => `<div class="item"><span aria-hidden="true">${x.kind === 'toy' ? '🎾' : '🍖'}</span><span><b>${t('pet.supply.' + x.id)}</b><small>${x.price.toLocaleString(CAA.I18N.getLocale())} €</small></span><button class="small-btn" data-action="pet-supply" data-item="${x.id}" ${s.life.cash < x.price ? 'disabled' : ''}>${t('life.buy')}</button></div>`).join('')}</div></details>`;
+        const seen = pet.seen || {}, likeIco = id => seen[id] > 0 ? ' ❤️' : seen[id] < 0 ? ' 😒' : '';
+        const slotGroups = P.SLOTS.map(sl => { const list = P.ITEMS.filter(i => i.slot === sl && pet.owned.includes(i.id)); return list.length ? `<p class="eyebrow">${t('pet.slot.' + sl)}</p><div class="shop">${list.map(i => { const on = pet.equipped[sl] === i.id; return `<div class="item${on ? ' on' : ''}"><span class="swatch" style="background:${i.color}" aria-hidden="true"></span><span><b>${t('pet.item.' + i.id)}${likeIco(i.id)}</b><small>${t('pet.rarity.' + i.rarity)} · ${i.tags.map(g => t('pet.tag.' + g)).join(', ')}</small></span><button class="small-btn" data-action="pet-equip" data-item="${i.id}">${on ? t('pet.unequip') : t('life.equip')}</button></div>`; }).join('')}</div>` : ''; }).join('');
+        const prizes = P.ITEMS.filter(i => i.prize && !pet.owned.includes(i.id)).map(i => `<span class="chip" title="${esc(t('pet.un.' + i.un))}">🔒 ${t('pet.item.' + i.id)}</span>`).join('');
+        const decor = P.DECOR.filter(d => d.fixed || pet.decor.includes(d.id)).map(d => `<button class="pick" data-action="pet-decor" data-op="toggle" data-item="${d.id}" aria-pressed="${!!pet.placed[d.id]}"><b>${t('pet.decor.' + d.id)}</b></button>`).join('');
+        body = `<p class="eyebrow">${t('pet.wardrobe')}</p>${slotGroups || `<p class="muted small">${t('pet.wardrobeEmpty')}</p>`}<p class="muted small">${t('pet.likesNote')}</p>
+          ${prizes ? `<details><summary>${t('pet.prizes')}</summary><p class="muted small">${t('pet.prizesNote')}</p><p>${prizes}</p></details>` : ''}
+          <details><summary>${t('pet.coatTitle')}</summary><div class="pick-grid swatches">${coats}</div></details>
+          <details><summary>${t('pet.bgTitle')}</summary><div class="pick-grid swatches">${bgs}</div></details>
+          <details><summary>${t('pet.decorTitle')}</summary><div class="pick-grid three">${decor}</div></details>`;
+      } else if (view === 'shop') {
+        const today = P.stock(pet, now);
+        const acc = today.map(id => { const i = P.BY_ID[id], owned = pet.owned.includes(id); return `<div class="item"><span class="swatch" style="background:${i.color}" aria-hidden="true"></span><span><b>${t('pet.item.' + id)}</b><small>${t('pet.slot.' + i.slot)} · ${t('pet.rarity.' + i.rarity)} · ${i.tags.map(g => t('pet.tag.' + g)).join(', ')}</small></span>${owned ? `<span class="tag">${t('pet.owned')}</span>` : `<button class="small-btn" data-action="pet-buy" data-item="${id}" ${life.style < i.cost ? 'disabled' : ''}>${i.cost} ${t('life.style')}</button>`}</div>`; }).join('');
+        const supplies = P.SUPPLIES.map(x => { const own = x.kind === 'toy' && toys.includes(x.id); return `<div class="item"><span aria-hidden="true">${x.kind === 'toy' ? '🎾' : '🍖'}</span><span><b>${t('pet.supply.' + x.id)}</b><small>${x.qty ? '×' + x.qty : t('pet.forever')}</small></span>${own ? `<span class="tag">${t('pet.owned')}</span>` : `<button class="small-btn" data-action="pet-supply" data-item="${x.id}" ${life.cash < x.price ? 'disabled' : ''}>${money(x.price)}</button>`}</div>`; }).join('');
+        const decor = P.DECOR.filter(d => !d.fixed && !d.un).map(d => { const own = pet.decor.includes(d.id); return `<div class="item"><span aria-hidden="true">🪴</span><span><b>${t('pet.decor.' + d.id)}</b></span>${own ? `<span class="tag">${t('pet.owned')}</span>` : `<button class="small-btn" data-action="pet-decor" data-op="buy" data-item="${d.id}" ${life.cash < d.price ? 'disabled' : ''}>${money(d.price)}</button>`}</div>`; }).join('');
+        body = `<div class="statline"><span>${t('life.style')}</span><b>${life.style}</b><span>${t('life.cash')}</span><b>${money(life.cash)}</b></div>
+          <p class="eyebrow">${t('pet.shopToday')}</p><p class="muted small">${t('pet.shopTodayNote')}</p><div class="shop">${acc}</div>
+          <details><summary>${t('pet.shopSupplies')}</summary><div class="shop">${supplies}</div></details>
+          <details><summary>${t('pet.decorShop')}</summary><div class="shop">${decor}</div></details>`;
       } else {
-        const facts = [`${t('pet.species.' + pet.species)}`, t('pet.upkeepSeason', { n: SP.upkeep }), t('pet.stage.' + stage), t('pet.trait.' + pet.trait)];
-        if (SP.fame) facts.push(t('pet.fameBonus', { n: SP.fame }));
-        if (SP.calm) facts.push(t('pet.calmBonus'));
-        if (SP.risk) facts.push(t('pet.riskNote'));
-        const allowed = Array.from(new Set(P.ACTIONS.concat(Object.keys(P.CARE_ACTIONS)))).filter(a => P.careAllowed(pet, a)).map(a => `<span class="chip">${t('pet.act.' + a)}</span>`).join('');
-        body = `<p class="eyebrow">${t('pet.facts')}</p><p>${facts.map(f => `<span class="chip">${f}</span>`).join('')}</p>
-          <p class="eyebrow">${t('pet.careNote')}</p><p>${allowed}</p>
-          <label for="pet-rename-name">${t('pet.renameTitle')}<input id="pet-rename-name" maxlength="20" value="${esc(draft('pet-rename-name', pet.name))}"></label>
-          <button class="cta" data-action="pet-rename">${t('pet.rename')}</button>
+        const found = pet.found || {}, seenLove = Object.values(pet.seen || {}).some(v => v > 0), seenHate = Object.values(pet.seen || {}).some(v => v < 0), q = '❓';
+        const likes = [[t('pet.like.zone'), found.zone ? t('pet.zone.' + found.zone) : q], [t('pet.like.hate'), found.hate ? t('pet.zone.' + found.hate) : q],
+          [t('pet.like.toy'), found.toy ? t('pet.supply.' + found.toy) : q], [t('pet.like.food'), found.food ? t(found.food === 'food_prem' ? 'pet.act.premium' : 'pet.act.feed') : q],
+          [t('pet.like.tag'), seenLove ? t('pet.tag.' + pet.likes.tag) : q], [t('pet.like.ntag'), seenHate ? t('pet.tag.' + pet.likes.ntag) : q]];
+        const pers = Object.entries(pet.pers || {}).filter(([, v]) => v >= 0.65).map(([k]) => `<span class="chip">${t('pet.pers.' + k)}</span>`).join('');
+        const facts = [t('pet.upkeepSeason', { n: SP.upkeep })]; if (SP.fame) facts.push(t('pet.fameBonus', { n: SP.fame })); if (SP.calm) facts.push(t('pet.calmBonus')); if (SP.risk) facts.push(t('pet.riskNote'));
+        const albumTxt = m => esc(t('pet.album.' + m.key, { name: pet.name, x: m.x ? (m.key === 'trick' ? t('pet.trick.' + m.x) : m.key === 'route' ? t('pet.route.' + m.x) : m.key === 'grew' ? t('pet.stage.' + m.x) : m.key === 'contestWin' ? t('pet.tier.' + m.x) : m.key === 'toy' ? t('pet.supply.' + m.x) : m.key === 'favZone' ? t('pet.zone.' + m.x) : m.key === 'lovedAcc' || m.key === 'gift' ? t('pet.item.' + m.x) : m.key === 'favFood' ? t(m.x === 'food_prem' ? 'pet.act.premium' : 'pet.act.feed') : m.x) : '' }));
+        const album = (pet.album || []).slice().reverse().slice(0, 12).map(m => `<li><span class="muted">${seasonLabel(m.year)} · ${t('pet.week', { n: m.week })}</span> ${m.key === 'photo' ? '📸 ' : ''}${albumTxt(m)}</li>`).join('');
+        const vol = CAA.PetAudio ? CAA.PetAudio.volume() : 0;
+        body = `<p class="eyebrow">${t('pet.persTitle')}</p><p>${pers || `<span class="chip">${t('pet.trait.' + pet.trait)}</span>`}</p>
+          <p class="eyebrow">${t('pet.likesTitle')}</p><dl class="pet-likes">${likes.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
+          ${album ? `<details open><summary>${t('pet.albumTitle')}</summary><ul class="news">${album}</ul></details>` : ''}
+          <details><summary>${t('pet.facts')}</summary><p>${facts.map(f => `<span class="chip">${f}</span>`).join('')}</p></details>
+          ${CAA.PetAudio ? `<p class="eyebrow">${t('pet.sound')}</p><div class="pick-grid three" role="group" aria-label="${t('pet.sound')}">${[[0, 'pet.vol.off'], [0.35, 'pet.vol.low'], [0.7, 'pet.vol.high']].map(([v, k]) => `<button class="pick" data-action="pet-vol" data-vol="${v}" aria-pressed="${Math.abs(vol - v) < 0.05}"><b>${t(k)}</b></button>`).join('')}</div>` : ''}
+          <details><summary>${t('pet.renameTitle')}</summary><label for="pet-rename-name">${t('pet.name')}<input id="pet-rename-name" maxlength="20" value="${esc(draft('pet-rename-name', pet.name))}"></label>
+          <button class="cta" data-action="pet-rename">${t('pet.rename')}</button></details>
           <p class="muted small">${t('pet.noDeath')}</p>`;
       }
       return `<section class="card pet">${head}${tabs}${body}</section>`;
     }
     // ===== Tienda (adaptación de ui-shop del fútbol): escaparate semanal, ofertas, tiers, conjuntos y requisitos =====
     function statText(stats) { return Object.entries(stats || {}).map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${t('attr.' + k)}`).join(' · '); }
-    function reqText(req) { if (!req) return ''; const k = Object.keys(req)[0]; return t('shop.req.' + k, { n: req[k] }); }
+    function reqText(req) { if (!req) return ''; const k = Object.keys(req)[0]; return k === 'ch' ? t('shop.req.ch', { name: t('ch.' + req.ch) }) : t('shop.req.' + k, { n: req[k] }); }
     function styleShopHtml() {
       const s = state.career.summary, life = s.life || { owned: [], equipment: {}, style: 0, cash: 0 }, packs = CAA.Content.packs();
       return `<section class="card"><div class="guide-head"><h3>${t('life.shop')}</h3><span class="tag">${t('life.style')}: ${life.style} · ${t('life.cash')}: ${life.cash}</span></div><div class="shop">${packs.shop.items.map(i => {
