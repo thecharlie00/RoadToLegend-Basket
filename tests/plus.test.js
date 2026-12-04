@@ -295,3 +295,20 @@ test('Block 9 · rhythm: calendar, hidden achievements, league records, career c
   assert.throws(() => Career.plusOp(s, { op: 'meta.hardcore' }), /start/);
   assertKeys(Career.summary(s).plus);
 });
+
+test('Block 10 · accessibility: lefty and speech settings, x8 speed, glossary and backups card', () => {
+  const A11Y = require('../src/core/a11y.js');
+  const n = A11Y.normalize({ lefty: 1, speech: 'yes' });
+  assert.equal(n.lefty, true); assert.equal(n.speech, true);
+  assert.equal(A11Y.normalize({}).lefty, false);
+  const Speech = require('../src/platform/speech.js');
+  assert.equal(Speech.available({}), false); assert.equal(Speech.speak('hola', 'es', {}), false);
+  const s = play(Career.createCareer({ seed: 'plus-a11y', mode: 'player' }), 3);
+  const b = Career.summary(s).plus.blocks.find(x => x.id === 'a11y');
+  assert.ok(b.cards.find(c => c.k === 'a11y.glossary').list.length === 20);
+  assert.ok(b.cards.find(c => c.k === 'a11y.backup').acts.some(a => a.ui === 'save-export-current'));
+  const live = fs.readFileSync(path.join(ROOT, 'src/ui/views/live.js'), 'utf8');
+  assert.match(live, /8: 1900/);
+  for (const [l, d] of LOCALES) for (const k of ['settings.lefty', 'settings.speech', 'speech.win', 'speech.loss', 'speech.title', 'speech.cup', 'rem.dailyTitle']) assert.ok(d[k], l + ' ' + k);
+  assertKeys(Career.summary(s).plus);
+});

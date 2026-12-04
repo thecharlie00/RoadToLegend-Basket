@@ -247,8 +247,12 @@
     state.saveState = 'saving';
     try {
       const snapshot = CAA.Career.serialize(state.career.state);
-      const env = CAA.Save.createEnvelope(state.slot, { career: snapshot }, { seed: snapshot.seed, packVersions: { world: world.version, game: payload.manifest.version }, rngCounters: snapshot.rng });
-      await storage.save(state.slot, env); state.slots = await storage.list();
+      const meta = { seed: snapshot.seed, packVersions: { world: world.version, game: payload.manifest.version }, rngCounters: snapshot.rng };
+      const env = CAA.Save.createEnvelope(state.slot, { career: snapshot }, meta);
+      await storage.save(state.slot, env);
+      // Copia automática de cada temporada (Carrera+ idea 99): al cambiar de año se guarda aparte como «<ranura>-auto».
+      try { const y = state.career.summary && state.career.summary.year, key = 'caa.autoYear.' + state.slot, last = Number(root.localStorage.getItem(key)); if (y && !String(state.slot).endsWith('-auto') && last !== y) { if (last) await storage.save(state.slot + '-auto', CAA.Save.createEnvelope(state.slot + '-auto', { career: snapshot }, meta)); root.localStorage.setItem(key, String(y)); } } catch (_) { /* la copia automática nunca bloquea el guardado normal */ }
+      state.slots = await storage.list();
       eraIndexUpdate();
       state.saveState = storage.persistent ? 'saved' : 'memory'; state.saveError = '';
       try { root.localStorage.setItem('caa.lastSlot', state.slot); } catch (_) {}
@@ -353,7 +357,7 @@
       const key = el.dataset.setting; if (!key) return;
       if (key === 'locale') CAA.I18N.setLocale(el.value);
       else if (key === 'fontSize') state.settings.fontSize = +el.value;
-      else if (key === 'vibration' || key === 'audio' || key === 'highContrast') state.settings[key] = el.value === 'true';
+      else if (key === 'vibration' || key === 'audio' || key === 'highContrast' || key === 'lefty' || key === 'speech') state.settings[key] = el.value === 'true';
       else if (key === 'reminders') {
         state.settings.reminders = el.value === 'true' && CAA.Reminders.available(root);
         if (state.settings.reminders && CAA.Reminders.status(root) !== 'granted') CAA.Reminders.ask(root);

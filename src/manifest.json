@@ -293,6 +293,11 @@
       "worker": true
     },
     {
+      "id": "plus-a11y",
+      "path": "src/domain/plus-a11y.js",
+      "worker": true
+    },
+    {
       "id": "career",
       "path": "src/domain/career.js",
       "worker": true
@@ -350,6 +355,11 @@
     {
       "id": "petaudio",
       "path": "src/platform/petaudio.js",
+      "worker": false
+    },
+    {
+      "id": "speech",
+      "path": "src/platform/speech.js",
       "worker": false
     },
     {

@@ -39,6 +39,11 @@
       const money = n => (n > 0 ? '+' : '−') + Math.abs(Math.round(n)).toLocaleString(CAA.I18N.getLocale()) + ' €';
       let delay = 0;
       const later = fn => { root.setTimeout(fn, delay); delay += 260; };
+      // Lectura por voz (opcional): el resultado, los logros y los títulos.
+      if (state.settings.speech && CAA.Speech) {
+        const said = q.map(e => e.k === 'result' ? t(e.won ? 'speech.win' : 'speech.loss', { n: e.margin }) : e.k === 'ach' ? t('juice.ach', { n: e.n }) : e.k === 'title' ? t('speech.title') : e.k === 'cup' ? t('speech.cup') : '').filter(Boolean).join('. ');
+        if (said) CAA.Speech.speak(said, CAA.I18N.getLocale(), root);
+      }
       for (const e of q) {
         if (e.k === 'result') later(() => { const el = $('.now-strip') || $('#panel'); if (e.won) { J.burstAt(el, { count: e.margin >= 15 ? 46 : 26, colors: ['#36b98a', '#ffffff', '#ffb21e'] }); J.pop(el, 1.03); if (ui.audio) ui.audio.play('cheer'); } else { J.shake(el, 0.7); if (ui.audio) ui.audio.play('fail'); } });
         if (e.k === 'ovr') later(() => { const el = $('.pc-ovr') || $('.cromo .ovr'); J.floatText('+' + e.d + ' ' + t('juice.ovr'), el, 'gold'); J.pop(el, 1.3); J.burstAt(el, { count: 22, colors: ['#ffb21e', '#fff3c4', '#ffffff'] }); if (ui.audio) ui.audio.play('levelup'); haptic('success'); });

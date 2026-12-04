@@ -27,7 +27,7 @@
       const rows = (c.rows || []).map(r => `<li>${esc(t('plus.' + r.k, vars(r.v, r.tr || tr)))}</li>`).join('');
       const bar = c.bar && c.bar.max > 0 ? `<span class="track plus-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${c.bar.max}" aria-valuenow="${Math.round(c.bar.v)}"><i style="width:${Math.max(0, Math.min(100, Math.round(c.bar.v / c.bar.max * 100)))}%"></i></span>` : '';
       const list = (c.list || []).map(r => `<li>${esc(t('plus.' + r.k, vars(r.v, r.tr || tr)))}</li>`).join('');
-      const acts = (c.acts || []).map(a => `<button class="small-btn${a.on ? ' primary' : ''}" data-action="plus-op" data-op="${esc(a.op)}" data-args="${esc(JSON.stringify(a.a || {}))}" ${a.dis ? 'disabled' : ''} aria-pressed="${a.on ? 'true' : 'false'}">${esc(t('plus.' + a.k, vars(a.v, a.tr || tr)))}</button>`).join('');
+      const acts = (c.acts || []).map(a => a.ui ? `<button class="small-btn" data-action="${esc(a.ui)}">${esc(t('plus.' + a.k, vars(a.v, a.tr || tr)))}</button>` : `<button class="small-btn${a.on ? ' primary' : ''}" data-action="plus-op" data-op="${esc(a.op)}" data-args="${esc(JSON.stringify(a.a || {}))}" ${a.dis ? 'disabled' : ''} aria-pressed="${a.on ? 'true' : 'false'}">${esc(t('plus.' + a.k, vars(a.v, a.tr || tr)))}</button>`).join('');
       return `<section class="card plus-card${c.tone ? ' tone-' + c.tone : ''}" data-card="${esc(c.k)}"><h3>${esc(title)}</h3>${sub ? `<p class="muted small">${esc(sub)}</p>` : ''}${bar}${rows ? `<ul class="plus-rows">${rows}</ul>` : ''}${list ? `<ul class="news plus-list">${list}</ul>` : ''}${acts ? `<div class="plus-acts">${acts}</div>` : ''}</section>`;
     }
     function renderPlus() {

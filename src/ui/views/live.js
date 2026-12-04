@@ -108,7 +108,7 @@
     // ===== Directo en tiempo real (como el fútbol): el motor ya ha calculado hasta el próximo momento clave;
     // la interfaz lo reproduce con el reloj corriendo (⏸ ▶ ▶▶ ▶▶▶) y solo enseña la decisión al llegar a ella. =====
     const STAGED = { shot: 1, block: 1, ft: 1, turnover: 1, rebound: 1, foul: 1 };
-    const PB_RATE = { 1: 200, 2: 420, 4: 900 };
+    const PB_RATE = { 1: 200, 2: 420, 4: 900, 8: 1900 };
     function pbProfile(m) { return CAA.Rules.getProfile(m.ruleSetId); }
     function evAbs(prof, period, clock) {
       const P = prof.periods, pl = prof.periodMinutes * 600, ol = prof.overtimeMinutes * 600, p = period || 1;
@@ -267,7 +267,7 @@
       const speedBtn = (n, label, aria) => `<button class="speed${sp === n ? ' on' : ''}" data-action="live-speed" data-speed="${n}" aria-pressed="${sp === n}" aria-label="${aria}">${label}</button>`;
       const controls = v.finished ? '' : v.caught
         ? `<div class="row"><button data-action="live-end">${t('live.toEnd')}</button></div>`
-        : `<div class="row speeds" role="group" aria-label="${t('live.speed')}">${speedBtn(0, '⏸', t('live.pause'))}${speedBtn(1, '▶', t('live.speedN', { n: 1 }))}${speedBtn(2, '▶▶', t('live.speedN', { n: 2 }))}${speedBtn(4, '▶▶▶', t('live.speedN', { n: 4 }))}<button data-action="live-skip">${t('live.skip')}</button><button data-action="live-end">${t('live.toEnd')}</button></div>`;
+        : `<div class="row speeds" role="group" aria-label="${t('live.speed')}">${speedBtn(0, '⏸', t('live.pause'))}${speedBtn(1, '▶', t('live.speedN', { n: 1 }))}${speedBtn(2, '▶▶', t('live.speedN', { n: 2 }))}${speedBtn(4, '▶▶▶', t('live.speedN', { n: 4 }))}${speedBtn(8, '×8', t('live.speedN', { n: 8 }))}<button data-action="live-skip">${t('live.skip')}</button><button data-action="live-end">${t('live.toEnd')}</button></div>`;
       return `<section class="panel live" id="live-panel" ${v.caught ? 'data-caught="1"' : ''} aria-labelledby="live-title"><h3 id="live-title"><i class="live-dot${v.finished ? ' off' : ''}" aria-hidden="true"></i>${t('live.title')}</h3>
         <div class="scoreboard tv"><div class="sb-team">${crest({ name: v.teams[me] }, 30)}<b>${esc(abbrOf(v.teams[me]))}</b><small>${esc(v.teams[me])}</small></div>
         <strong id="pb-score" role="status" aria-live="off">${v.score[me]} – ${v.score[opp]}</strong>

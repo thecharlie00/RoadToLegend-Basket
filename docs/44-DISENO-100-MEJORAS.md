@@ -440,3 +440,27 @@ Partía de los logros, la Temporada Viva (foco de jornada y crónicas), los reco
 93. **Comparador con la leyenda del club (nueva).** Leyenda ficticia y estable por club (nombre generado, 3.000–12.000 puntos, 8–16 temporadas), con tu porcentaje de su total. Sin personas reales.
 94. **Diario del vestuario (nueva).** Una anécdota cada dos semanas con nombres de tus compañeros: bromas, música, cumpleaños, cartas, discurso, comida, novatada o vídeo.
 95. **Notificaciones locales (existían, `reminders.js`).** Se añade el aviso de la recompensa diaria a las 22 h, respetando las horas de silencio.
+
+## Bloque 10 · Accesibilidad y calidad (`plus-a11y.js`, `a11y.js`, `speech.js`, `live.js`, `app.js`)
+Partía del tamaño de letra, los colores para daltonismo, el alto contraste, el movimiento reducido, la vibración, el audio, la exportación e importación con sobre verificado y la copia anterior en cada guardado.
+
+96. **Modo zurdo (nueva).**
+    - Ajuste `lefty` que pone la clase `lefty` en `<html>`.
+    - Se espejan la barra inferior, las velocidades del directo, las filas de botones y las acciones de Carrera+, y el aviso de premio de la mascota pasa a la izquierda.
+97. **Lectura por voz (nueva).**
+    - Ajuste `speech`, apagado por defecto. Usa Web Speech API con la voz del sistema y funciona sin conexión si hay voces instaladas.
+    - Lee el resultado (victoria o derrota y por cuánto), los logros y los títulos.
+    - Sin voz disponible, el ajuste aparece desactivado.
+98. **Velocidad de simulación (amplía).** Se añade ×8 (1.900 décimas de partido por segundo) a la pausa, ×1, ×2 y ×4.
+99. **Copias automáticas (amplía la copia por guardado).**
+    - Al primer guardado de cada temporada nueva, la app guarda una copia aparte en la ranura «<ranura>-auto», que se carga desde Partidas.
+    - Va fuera de la partida para no engordar el guardado.
+    - «Exportar partida» descarga el archivo con un toque (o lo comparte en Android).
+100. **Glosario (nueva).** 20 términos explicados en 5 idiomas: bloqueo y continuación, ±, eFG%, TS%, zona, presión, clutch, pérdida, canasta y adicional, reloj de posesión, zona pintada, aislamiento, alley-oop, cuatro abierto, sexto hombre, novato, play-in, sobre la bocina, DNP y draft.
+
+## Verificación
+- Pruebas unitarias de cada bloque en `tests/plus.test.js` (modo estricto):
+  - partidas deterministas y validables;
+  - claves en 5 idiomas;
+  - reglas y límites (una vez por semana, temporada o verano; requisitos; errores).
+- Prueba de navegador: pantalla Carrera+ con todos los bloques, acciones reales y sin errores de consola.

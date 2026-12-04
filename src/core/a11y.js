@@ -1,13 +1,13 @@
 (function (root) {
   'use strict';
   const CAA = root.CAA = root.CAA || {};
-  const DEFAULTS = Object.freeze({ fontSize: 0, colorMode: 'standard', reducedMotion: 'system', vibration: true, audio: false, highContrast: false, reminders: false });
+  const DEFAULTS = Object.freeze({ fontSize: 0, colorMode: 'standard', reducedMotion: 'system', vibration: true, audio: false, highContrast: false, reminders: false, lefty: false, speech: false });
   function normalize(settings) {
     const s = Object.assign({}, DEFAULTS, settings || {});
     s.fontSize = [0, 1, 2].includes(+s.fontSize) ? +s.fontSize : 0;
     s.colorMode = s.colorMode === 'blue-orange' ? 'blue-orange' : 'standard';
     s.reducedMotion = ['system', 'reduced', 'full'].includes(s.reducedMotion) ? s.reducedMotion : 'system';
-    s.vibration = !!s.vibration; s.audio = !!s.audio; s.highContrast = !!s.highContrast; s.reminders = !!s.reminders;
+    s.vibration = !!s.vibration; s.audio = !!s.audio; s.highContrast = !!s.highContrast; s.reminders = !!s.reminders; s.lefty = !!s.lefty; s.speech = !!s.speech;
     return s;
   }
   function reduced(settings) {
@@ -20,6 +20,7 @@
     el.classList.toggle('fs-1', s.fontSize === 1); el.classList.toggle('fs-2', s.fontSize === 2);
     el.classList.toggle('cb', s.colorMode === 'blue-orange'); el.classList.toggle('hc', s.highContrast);
     el.classList.toggle('rm', reduced(s));
+    el.classList.toggle('lefty', s.lefty); // modo zurdo (Carrera+ idea 96)
     el.dataset.vibration = s.vibration ? 'on' : 'off'; el.dataset.audio = s.audio ? 'on' : 'off';
     return s;
   }
