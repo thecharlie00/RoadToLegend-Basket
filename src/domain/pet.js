@@ -59,7 +59,7 @@
     { id: 'pass', cat: 'k', d: 1.1, ball: true }, { id: 'spinball', cat: 'k', d: 1.5, ball: true }, { id: 'shoot', cat: 'k', d: 1.3, ball: true },
     { id: 'block', cat: 'k', d: 1.3, ball: true }, { id: 'dunk', cat: 'k', d: 1.4, ball: true },
     { id: 'three', cat: 'k', d: 1.2 }, { id: 'flop', cat: 'k', d: 1.0 },
-    { id: 'combo', cat: 's', d: 1.6, bond: 75 }, { id: 'mycel', cat: 's', d: 1.5, bond: 80 }
+    { id: 'combo', cat: 's', d: 1.6, bond: 75 }, { id: 'mycel', cat: 's', d: 1.5, bond: 80 }, { id: 'oldpro', cat: 's', d: 0.9, senior: true }
   ];
   const NO_BALL = ['fish', 'turtle', 'tarantula', 'python'];
   const FISH_NO = ['sit', 'lie', 'paw', 'roll', 'dead', 'flop'];
@@ -85,6 +85,9 @@
     I('tailbow', 'tail', 12, '#ff8fb1', 'c', ['cute']), I('tailrings', 'tail', 16, '#6bd490', 'c', ['silly', 'cute']), I('tailflag', 'tail', 28, '#3be3ff', 'r', ['sporty']),
     I('bone', 'toy', 12, '#efe6da', 'c', ['cozy']), I('ball', 'toy', 16, '#e2731b', 'c', ['sporty']), I('teddy', 'toy', 34, '#b9793f', 'r', ['cute', 'cozy']),
     I('foamfinger', 'toy', 26, '#ffd23f', 'c', ['silly', 'sporty']), I('cone', 'toy', 14, '#ff7a1f', 'c', ['sporty']), I('minitrophy', 'toy', 60, '#e8c35a', 'e', ['regal', 'shiny']),
+    // De temporada (Carrera+ idea 73): solo salen en el escaparate en su mes (0 = enero).
+    I('santa', 'head', 18, '#d62828', 'r', ['cozy', 'silly'], { months: [11, 0] }), I('pumpkin', 'head', 16, '#ff7a1a', 'r', ['silly'], { months: [9] }),
+    I('floatie', 'body', 14, '#3be3ff', 'c', ['silly', 'sporty'], { months: [6, 7] }), I('scarfwinter', 'neck', 15, '#9bd3ff', 'c', ['cozy'], { months: [0, 1] }),
     // De premio (no se compran): concursos de la mascota y logros de tu carrera.
     I('crown', 'head', 0, '#e8c35a', 'l', ['regal', 'shiny'], { prize: true, un: 'contest' }),
     I('star', 'head', 0, '#ffe27a', 'l', ['shiny'], { prize: true, un: 'regional' }),
@@ -189,6 +192,7 @@
   function trickOk(pet, id) {
     const t = trickOf(id); if (!t) return false;
     if (t.bond && pet.bond < t.bond) return false;
+    if (t.senior && stageOf(pet) !== 'senior') return false; // truco de abuelo: solo con canas
     if (t.ball && NO_BALL.includes(pet.species)) return false;
     if (pet.species === 'fish' && FISH_NO.includes(id)) return false;
     return true;
@@ -384,8 +388,11 @@
     return 0;
   }
   function stock(pet, now) {
-    const pool = ITEMS.filter(i => !i.prize).map(i => i.id), r = seeded('shop' + dayKey(now || 1) + ':' + (pet ? pet.seed : '')), out = [];
+    const pool = ITEMS.filter(i => !i.prize && !i.months).map(i => i.id), r = seeded('shop' + dayKey(now || 1) + ':' + (pet ? pet.seed : '')), out = [];
     while (out.length < 6 && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+    // Piezas de temporada: en su mes ocupan el último hueco del escaparate.
+    const month = new Date(now || 1).getMonth(), seasonal = ITEMS.filter(i => i.months && i.months.includes(month));
+    if (seasonal.length) out[out.length - 1] = seasonal[Math.floor(r() * seasonal.length)].id;
     return out;
   }
 

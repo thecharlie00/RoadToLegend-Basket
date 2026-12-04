@@ -347,3 +347,31 @@ Partía de:
 65. **Documental (nueva).**
     - Al retirarte se produce un documental con 4 capítulos: orígenes, ascenso (puntos por partido), gloria (títulos) y adiós en tu último club.
     - Guarda hasta 6 (uno por generación) y avisa en el buzón.
+
+## Bloque 7 · Mascota (`plus-pet.js`, `pet.js`, `petvox.js`)
+Partía de la mascota 5.6 (informe 42).
+
+66. **Segunda mascota (nueva).**
+    - Perro, gato, conejo, hámster, tortuga o pez.
+    - La amistad empieza en 30 y sube +4 por semana si la principal está contenta (+1 si no).
+    - Con amistad de 50 o más, la principal gana +3 de diversión por semana.
+67. **Camadas (nueva).**
+    - Requisitos: misma especie, amistad de 70 o más, la principal adulta o mayor y la segunda con una temporada o más.
+    - Nacen 2 o 3 crías con el pelaje de la madre o uno al azar.
+    - Quedarte una sustituye a la segunda mascota, que pasa al recuerdo familiar.
+    - Darlas a familias de fans: afición +1 por cada una.
+68. **Mascota oficial del club (nueva).** En los partidos de casa, si está contenta (ánimo de 55 o más): clutch +1 para el equipo y afición +1 cada 3 semanas.
+69. **Minijuegos (nueva).**
+    - Atrapa balones (personalidad activa, energía 15) y circuito de obstáculos (curiosa, energía 20). Uno al día.
+    - Puntuación = 30 + faceta × 40 + vínculo × 0,2 + 0–20.
+    - Da estilo (puntuación/25) y, con 80 o más, una chuche. Guarda el récord.
+70. **Diario (nueva).** Una línea por semana según su expresión (feliz, a gusto, inquieta, cansada, triste o dormida); se ven las 8 últimas.
+71. **Veterinario (nueva).** Un chequeo por temporada (250 €): vínculo +2 y un consejo según su necesidad principal. Nunca enferma ni muere.
+72. **Exposiciones (existían).** Concursos local, comarcal y nacional de estilo o trucos; sin cambios.
+73. **Accesorios de temporada (nueva en `pet.js`).**
+    - Gorro de Papá Noel (diciembre y enero), calabaza (octubre), flotador (julio y agosto) y bufanda de invierno (enero y febrero).
+    - En su mes ocupan el último hueco del escaparate diario.
+74. **Envejecimiento visible (nueva).**
+    - Las mascotas mayores tienen canas en el hocico y la cabeza (vóxel).
+    - Desbloquean el «Truco de abuelo» (dificultad 0,9), solo para mayores.
+75. **Recuerdo en la dinastía (nueva).** Al tomar el relevo, la mascota (y la segunda) quedan en «Mascotas de la familia» con su generación y su edad. La mascota principal sigue con el heredero.

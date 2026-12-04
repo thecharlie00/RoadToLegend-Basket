@@ -96,7 +96,7 @@
     exact["plus-op"] = async (name, el) => {
       if (!state.career.state) throw new Error(t('career.empty'));
       let args = {}; try { args = JSON.parse(el.dataset.args || '{}'); } catch (_) {}
-      const r = await ui.worker.send('career.plus', { state: state.career.state, config: Object.assign({}, args, { op: el.dataset.op }) });
+      const r = await ui.worker.send('career.plus', { state: state.career.state, config: Object.assign({ now: Date.now() }, args, { op: el.dataset.op }) });
       await acceptCareer(r);
       haptic('select');
     };

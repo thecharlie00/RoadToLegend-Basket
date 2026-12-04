@@ -218,3 +218,35 @@ test('Block 6 · life: agent loyalty and betrayal, dates, friends, sponsor deman
   assert.equal(L.docs.length, 1);
   assertKeys(Career.summary(s).plus);
 });
+
+test('Block 7 · pet: second pet, litter, club mascot, minigames, vet, diary, seasonal items, aging and family memorial', () => {
+  const Pet = require('../src/domain/pet.js');
+  const s = Career.createCareer({ seed: 'plus-pet', mode: 'player' });
+  assert.throws(() => Career.plusOp(s, { op: 'pet.adopt2', species: 'dog' }), /first/);
+  Career.petOp(s, { op: 'adopt', species: 'dog', name: 'Bo', now: new Date(2026, 11, 3, 12).getTime() });
+  s.life.cash = 5000;
+  Career.plusOp(s, { op: 'pet.adopt2', species: 'dog', name: 'Ana' });
+  Career.plusOp(s, { op: 'pet.mascot', on: true });
+  const g = Career.plusOp(s, { op: 'pet.game', id: 'catch', now: new Date(2026, 11, 3, 13).getTime() });
+  assert.ok(g.score > 0);
+  assert.throws(() => Career.plusOp(s, { op: 'pet.game', id: 'agility', now: new Date(2026, 11, 3, 14).getTime() }), /today/);
+  Career.plusOp(s, { op: 'pet.vet' });
+  assert.throws(() => Career.plusOp(s, { op: 'pet.vet' }), /already/);
+  play(s, 12);
+  const Q = s.plus.pet;
+  assert.ok(Q.diary.length >= 8 && Q.second.f > 30);
+  Q.second.f = 80; Q.second.age = 40; s.pet.ageWeeks = 34 * 4;
+  Career.plusOp(s, { op: 'pet.litter' });
+  assert.ok(Q.litter.length >= 2);
+  Career.plusOp(s, { op: 'pet.keep', name: Q.litter[0].name });
+  assert.equal(Q.litter.length, 0);
+  // Piezas de temporada solo en su mes; truco de abuelo solo con canas.
+  const dec = Pet.stock(s.pet, new Date(2026, 11, 10).getTime()), may = Pet.stock(s.pet, new Date(2026, 4, 10).getTime());
+  assert.ok(dec.some(id => Pet.BY_ID[id].months), 'seasonal in December');
+  assert.ok(!may.some(id => Pet.BY_ID[id].months), 'no seasonal in May');
+  assert.equal(Pet.trickOk(s.pet, 'oldpro'), false);
+  s.pet.ageWeeks = 34 * 11; assert.equal(Pet.trickOk(s.pet, 'oldpro'), true);
+  Plus.event(s, 'heir', { legend: { name: 'L' } });
+  assert.ok(Q.memorial.length >= 1);
+  assertKeys(Career.summary(s).plus);
+});

@@ -276,6 +276,8 @@
       for (const c of cubes) if (!c.still) { c.y += c.y * br; c.sy *= 1 + br * 0.6; }
       if (!asleep && (t + (pet.name || '').length * 0.37) % 3.7 < 0.12) for (const c of cubes) if (c.color === 'eye') c.sy = 0.02;
     }
+    // Envejecimiento visible (Carrera+ idea 74): canas en el hocico y la cabeza de las mascotas mayores.
+    if ((pet.stage || (Pet.stageOf ? Pet.stageOf(pet) : 'adult')) === 'senior' && shape !== 'fin' && shape !== 'spider') { add(hx + hs * 0.3, hy - hs * 0.15, 0, hs * 0.35, hs * 0.2, hs * 0.5, 'grey'); add(hx - hs * 0.1, hy + hs * 0.5, 0, hs * 0.5, 0.05, hs * 0.6, 'grey'); }
     for (const c of cubes) delete c.still;
     const stage = pet.stage || (Pet.stageOf ? Pet.stageOf(pet) : 'adult');
     const K = 1.5 * (STAGE_SCALE[stage] || 1);

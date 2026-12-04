@@ -278,6 +278,11 @@
       "worker": true
     },
     {
+      "id": "plus-pet",
+      "path": "src/domain/plus-pet.js",
+      "worker": true
+    },
+    {
       "id": "career",
       "path": "src/domain/career.js",
       "worker": true
