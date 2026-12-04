@@ -266,3 +266,39 @@ Las acciones de este bloque son solo para entrenadores; las ideas 44 y 45 tambi�
     - Minutos estimados de los 10 primeros (240 en total), con titulares marcados.
     - Rotación corta: liderazgo +1 y resistencia −1.
     - Rotación larga: resistencia +1 y clutch −1.
+
+## Bloque 5 · Competiciones (`plus-comps.js`)
+46. **Copa nacional (existía, `cup.js`).** Eliminatoria a partido único a mitad de liga, con sorteo en directo. Se amplía con el palmarés de torneos.
+47. **Competición europea (nueva fuera del Modo Épocas, que ya tenía las copas de cada época).**
+    - Se clasifica en la semana 1 un club de primera división europea que esté entre los 4 mejores de su liga por nivel: los dos primeros juegan la Euroliga y el 3.º y el 4.º la Eurocup. Aviso en el buzón.
+    - Grupo de 4 con clubes reales de otras ligas europeas, con un nivel del tuyo ±3.
+    - Seis jornadas, en las semanas 4, 8, 12, 16, 20 y 24. Las tres primeras se juegan en casa.
+    - Final Four para los 2 primeros: semifinal en la semana 28 y final en la 30.
+    - Probabilidad de ganar: logística sobre la fuerza (la media de los 8 mejores + 0,3 × los modificadores de equipo de Carrera+), con ±2 por jugar en casa o fuera y escala 5.
+    - Cada victoria da fama +1 y cada jornada suma carga +4.
+    - El título suma un trofeo, fama +6 y entra en la sala de trofeos familiar.
+48. **Supercopa (nueva).** Si ganaste liga o copa, en la semana 1 de la temporada siguiente juegas contra el club más fuerte del resto. Ganarla da fama +2 y suma un trofeo.
+49. **Gira de pretemporada (amplía el torneo de verano).** Una por verano (semanas 0–2):
+
+    | Destino | Afición | Fama | Dinero |
+    |---|---|---|---|
+    | Asia | +2 | +2 | 3.000 € |
+    | América | +1 | +2 | 2.500 € |
+    | Europa | +1 | +1 | 1.500 € |
+
+    - Si entrenas, el club cobra 20 veces esa cantidad.
+    - Carga +10 para toda la plantilla.
+50. **Concursos del All-Star (existían como minijuegos jugables de triples y mates).** Cuentan en el palmarés.
+51. **Partido de novatos (nueva).**
+    - En el parón del All-Star (mitad de la temporada regular).
+    - Requisitos: como mucho 2 temporadas, 23 años o menos y media de 55 o más.
+    - Puntos = media/5 + 0–12. MVP con 20 o más: fama +3; si no, fama +1.
+52. **Liga de verano (nueva).**
+    - Jugadores de 24 años o menos, en verano: +1 en dos atributos (siempre por debajo del potencial), +5 de confianza del entrenador y fama +1.
+    - Si entrenas, van todos tus jóvenes de 23 años o menos.
+53. **Circuito 3×3 (nueva).**
+    - Tres torneos por verano.
+    - Puesto según media + 0–18: 88 o más = 1.º, 80 = 2.º, 72 = 3.º, 64 = 5.º; por debajo, 8.º.
+    - Puntos 100/60/30/10/2 y premios de 1.500/800/300 €. Fama +1 por podio.
+54. **Juegos Olímpicos (existían como «Juegos de Verano» en `national.js`).** Las medallas cuentan en el palmarés.
+55. **Ascensos y descensos (existían en `playoffs.js`).** Ascenso directo y playoff de ascenso; sin cambios.

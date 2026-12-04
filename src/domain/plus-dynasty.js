@@ -76,7 +76,7 @@
     },
     season(D, state) {
       const c = Plus.life(state).counters || {}, gen = fam(state).generation;
-      const kinds = [['titles', 'title'], ['cups', 'cup'], ['mvps', 'mvp'], ['allStarWins', 'allstar'], ['medals', 'medal']];
+      const kinds = [['titles', 'title'], ['cups', 'cup'], ['euros', 'euro'], ['supercups', 'super'], ['mvps', 'mvp'], ['allStarWins', 'allstar'], ['medals', 'medal']];
       let titled = false;
       for (const [ck, k] of kinds) {
         const now = c[ck] || 0, before = D.seen[ck] || 0;

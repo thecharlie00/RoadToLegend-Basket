@@ -171,3 +171,25 @@ test('Block 4 · club: academy, scouting error, budget, facilities, staff, board
   const cards = Career.summary(pm).plus.blocks.find(b => b.id === 'club').cards.map(c => c.k);
   assert.ok(cards.includes('club.adv') && cards.includes('club.rotation'));
 });
+
+test('Block 5 · competitions: European cup, Super Cup, tour, rookie game, summer league, 3x3 and honours', () => {
+  const s = Career.createCareer({ seed: 'plus-comps', mode: 'player', leagueId: 'es-iberica-men' });
+  s.season.clubsById[s.clubId].rating = 999;
+  s.life.cash = 0;
+  Career.plusOp(s, { op: 'comps.tour', id: 'asia' });
+  assert.throws(() => Career.plusOp(s, { op: 'comps.tour', id: 'europe' }), /already/);
+  if (s.player.age <= 24) Career.plusOp(s, { op: 'comps.summer' });
+  const x = Career.plusOp(s, { op: 'comps.x3' });
+  assert.equal(x.events.length, 3);
+  assert.ok(s.life.cash >= 3000, 'tour fee and prizes');
+  play(s, 31);
+  const E = s.plus.comps.euro;
+  assert.ok(E && E.y === 2026 && E.games.length >= 6, 'European group played');
+  assert.ok(['group', 'semi', 'final', 'champion'].includes(E.result || E.stage));
+  assert.throws(() => Career.plusOp(s, { op: 'comps.tour', id: 'asia' }), /summer/);
+  // Supercopa: si ganaste liga o copa, se juega en la semana 1 siguiente.
+  s.plus.comps.qualSuper = s.year; s.plus.comps.superYear = -1; s.week = 0;
+  Plus.week(Object.assign(s, { week: 1 }), {});
+  assert.ok(s.plus.comps.log.some(l => l.k === 'superWin' || l.k === 'superLost'));
+  assertKeys(Career.summary(s).plus);
+});
