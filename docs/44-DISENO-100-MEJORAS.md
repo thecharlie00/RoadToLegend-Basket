@@ -302,3 +302,48 @@ Las acciones de este bloque son solo para entrenadores; las ideas 44 y 45 tambi�
     - Puntos 100/60/30/10/2 y premios de 1.500/800/300 €. Fama +1 por podio.
 54. **Juegos Olímpicos (existían como «Juegos de Verano» en `national.js`).** Las medallas cuentan en el palmarés.
 55. **Ascensos y descensos (existían en `playoffs.js`).** Ascenso directo y playoff de ascenso; sin cambios.
+
+## Bloque 6 · Vida y relaciones (`plus-life.js`)
+Partía de:
+- el agente (estrella 10 % / familiar 5 % / tú mismo), con comisión y efecto en las ofertas;
+- la pareja e hijos con felicidad (`family.js`);
+- el patrocinio;
+- los rumores de la red social.
+
+56. **Agente con personalidad (amplía).**
+    - Lealtad de 0 a 100 (empieza en 70). Baja cada semana: −0,8 el agente estrella y −0,3 el familiar.
+    - Por debajo de 20, un 15 % de traición por semana: se queda el 8 % de tu dinero y la lealtad vuelve a 45.
+    - Invitarle a cenar cuesta 500 € y da +20 de lealtad.
+    - Despedirle te deja negociando a ti.
+57. **Pareja (amplía).** Una cita por semana (200 €): felicidad +8 y moral +1. Es la base de la dinastía.
+58. **Amigos de la infancia (nueva).**
+    - Tres amigos con nombre de tu país y amistad 60.
+    - Un 10 % semanal de que te pidan un favor: entradas, un préstamo, un acto benéfico o una camiseta (0–1.500 €).
+    - Ayudar: amistad +15 y moral +1. Negarte: amistad −12.
+59. **Exigencias del patrocinador (amplía).** Cada 8 semanas llega una exigencia:
+    - un acto: ir da 1.500 €, fama +1, moral −1 y carga +5; no ir cuesta 1.000 €;
+    - un rendimiento: 12 puntos de media en 4 partidos. Cumplirlo da 2.000 €; fallarlo, −1.500 € y fama −1.
+60. **Línea de ropa (nueva).**
+    - Con 40 de fama y 20.000 €.
+    - Vende cada semana fama × 12 × (1 + 0,15 × colecciones).
+    - Cada colección nueva cuesta 8.000 €.
+61. **Reputación por ciudad (nueva).**
+    - De −50 a +50 por ciudad: +0,8 por victoria y −0,3 por derrota en el club de esa ciudad. Marcharte resta 15 en la ciudad que dejas.
+    - Ídolo (30 o más): liderazgo +1. Te pitan (−20 o menos): clutch −1.
+62. **Casa propia (nueva).**
+
+    | Casa | Precio | Carga semanal | Moral cada 4 semanas |
+    |---|---|---|---|
+    | Piso | 40.000 € | −1 | — |
+    | Chalet | 150.000 € | −2 | +1 |
+    | Mansión | 600.000 € | −3 | +2 |
+
+    - Se hereda en la dinastía porque vive en `state.plus`.
+63. **Vacaciones (nueva).** Una por verano: playa (2.500 €, moral +5), montaña (2.000 €, +4) o tu pueblo (500 €, +3). Felicidad de la pareja +10.
+64. **Rumores de fichaje (amplía).**
+    - Con media de 70 o más, un 8 % semanal de rumor con un grande de tu liga; dura 3 semanas.
+    - Desmentirlo: confianza del entrenador +3 y afición +1.
+    - Dejarlo correr: fama +2 y confianza −5.
+65. **Documental (nueva).**
+    - Al retirarte se produce un documental con 4 capítulos: orígenes, ascenso (puntos por partido), gloria (títulos) y adiós en tu último club.
+    - Guarda hasta 6 (uno por generación) y avisa en el buzón.

@@ -273,6 +273,11 @@
       "worker": true
     },
     {
+      "id": "plus-life",
+      "path": "src/domain/plus-life.js",
+      "worker": true
+    },
+    {
       "id": "career",
       "path": "src/domain/career.js",
       "worker": true

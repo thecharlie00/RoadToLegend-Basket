@@ -193,3 +193,28 @@ test('Block 5 · competitions: European cup, Super Cup, tour, rookie game, summe
   assert.ok(s.plus.comps.log.some(l => l.k === 'superWin' || l.k === 'superLost'));
   assertKeys(Career.summary(s).plus);
 });
+
+test('Block 6 · life: agent loyalty and betrayal, dates, friends, sponsor demands, brand, city reputation, house, vacation, rumours, documentary', () => {
+  const s = Career.createCareer({ seed: 'plus-life', mode: 'player' });
+  s.life.cash = 1e6; s.life.fame = 50; s.life.agent = 'star'; s.life.sponsor = 'kicks';
+  Family.setup(s, { kind: 'partner' });
+  Career.plusOp(s, { op: 'life.date' });
+  assert.throws(() => Career.plusOp(s, { op: 'life.date' }), /already/);
+  Career.plusOp(s, { op: 'life.brand' });
+  Career.plusOp(s, { op: 'life.house', id: 'house' });
+  assert.throws(() => Career.plusOp(s, { op: 'life.house', id: 'flat' }), /better/);
+  Career.plusOp(s, { op: 'life.vacation', id: 'beach' });
+  assert.throws(() => Career.plusOp(s, { op: 'life.vacation', id: 'mountain' }), /already/);
+  const L = s.plus.life;
+  assert.equal(L.friends.length, 3);
+  L.agentLoyal = 10;
+  play(s, 30);
+  assert.ok(L.brand.total > 0, 'brand sales');
+  assert.ok(Object.keys(L.rep).length >= 1, 'city reputation');
+  L.favor = { name: L.friends[0].name, k: 'tickets', cost: 300 }; Career.plusOp(s, { op: 'life.favor', yes: true }); assert.equal(L.favor, null);
+  L.demand = { k: 'event' }; Career.plusOp(s, { op: 'life.sponsorEvent' }); assert.equal(L.demand, null);
+  L.rumor = { club: 'X', w: s.week }; Career.plusOp(s, { op: 'life.rumor', id: 'deny' }); assert.equal(L.rumor, null);
+  Plus.event(s, 'retire', { legend: { name: 'Leyenda', seasons: 12, titles: 3, totals: { pts: 9000, gp: 600 }, lastClubName: 'Club' } });
+  assert.equal(L.docs.length, 1);
+  assertKeys(Career.summary(s).plus);
+});
