@@ -211,3 +211,58 @@ Partía del botón Entrenar (con foco), la práctica, los minijuegos, la carga y
 35. **Récords personales (nueva).**
     - Tu mejor partido en puntos, rebotes, asistencias, robos, tapones y triples, con rival y año.
     - Aviso en el buzón cuando se bate uno de 5 o más.
+
+## Bloque 4 · Entrenador y club (`plus-club.js`)
+Partía de:
+- las finanzas del club (`finance.js`): pabellón, instalaciones de entrenamiento, cantera y servicio médico (niveles 0–5), precio de las entradas, objetivo de la directiva y juego limpio financiero;
+- el mercado y el cuerpo técnico (`market.js`): asistente, fisio y ojeador;
+- la copa juvenil (`world.js`).
+
+Las acciones de este bloque son solo para entrenadores; las ideas 44 y 45 también se ven como jugador.
+
+36. **Cantera (nueva).**
+    - Cuatro promesas por temporada, de 15 a 17 años.
+    - Media 34–43 + 2 × nivel de la instalación de cantera; techo media + 18–40.
+    - Crecen 0,2 por semana × presupuesto × (1 + 0,15 × instalación), × 1,3 con la filosofía de cantera.
+    - Desde los 16 suben al primer equipo con contrato.
+    - Los mayores de 17 salen al cambiar de temporada.
+37. **Ojeadores (amplía).**
+    - Un informe por semana de los 3 mejores del próximo rival, con una horquilla de ±9/6/4/2 según el nivel del ojeador (0–3).
+    - El desvío es aleatorio, así que la media real puede estar en cualquier punto del margen.
+38. **Presupuesto (nueva).**
+
+    | Prioridad | Efecto |
+    |---|---|
+    | Equilibrado | 10 % de probabilidad semanal de +1 para los jóvenes de 22 años o menos |
+    | Fichajes | cantera × 0,7 |
+    | Cantera | cantera × 1,6 |
+    | Médicos y desarrollo | 15 % de +1 para los jóvenes y −6 de carga semanal para toda la plantilla |
+
+39. **Instalaciones (amplía).** Con nivel 3 o más, entrenamiento da +1 de resistencia y servicio médico +1 de durabilidad al equipo; la cantera mejora las promesas.
+40. **Staff ampliado (amplía).** Se cobra por semanas de la caja del club:
+    - psicólogo (90.000 €): clutch +1 y moral del míster +1 cada 3 semanas;
+    - entrenador de tiro (120.000 €): triple y media +1;
+    - analista (100.000 €): lectura +1.
+41. **Confianza de la junta y ultimátum (amplía el objetivo de la directiva).**
+    - Valor de 0 a 100: +1,5 por victoria y −1,5 por derrota; +0,5 si vas en el puesto objetivo, −0,8 si no.
+    - Por debajo de 25 llega un ultimátum: 3 victorias en 5 partidos.
+    - Cumplirlo: +15 de confianza del míster. Fallarlo: −15.
+42. **Filosofía (nueva).** Una por temporada:
+    - juego rápido: velocidad y aceleración +1;
+    - defensa: defensa exterior e interior +1;
+    - cantera: crecimiento × 1,3 y +2 de confianza por cada promesa que subes;
+    - estrellas: liderazgo y clutch +1.
+43. **Cesiones (nueva).**
+    - Jóvenes de 21 años o menos, solo con una plantilla de más de 10 jugadores.
+    - Juegan en otro club de la liga y en cada partido tienen un 35 % de +1 en un atributo, siempre por debajo de su potencial.
+    - Vuelven al cerrar la temporada, con aviso.
+44. **Estadísticas avanzadas (nueva).** Con los partidos de la temporada (StatsBook):
+    - tiro efectivo: eFG% = (TC + 0,5 × T3) / intentos;
+    - tiro real aproximado: TS% ≈ puntos / (2 × intentos), porque no hay tiros libres registrados;
+    - valoración: puntos + rebotes + asistencias + robos + tapones − fallos;
+    - ± medio del equipo;
+    - uso: tiros por 48 minutos.
+45. **Simulador de rotaciones (nueva).**
+    - Minutos estimados de los 10 primeros (240 en total), con titulares marcados.
+    - Rotación corta: liderazgo +1 y resistencia −1.
+    - Rotación larga: resistencia +1 y clutch −1.

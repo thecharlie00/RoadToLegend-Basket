@@ -142,3 +142,32 @@ test('Block 3 · training: plan, form, campus, body care and second youth, teamm
   T.video = { weak: 'three', opp: 'X', plan: false }; Career.plusOp(s, { op: 'train.video' }); assert.equal(T.videoWeeks, 3);
   assertKeys(Career.summary(s).plus);
 });
+
+test('Block 4 · club: academy, scouting error, budget, facilities, staff, board and ultimatum, philosophy, loans, advanced stats, rotation', () => {
+  const s = Career.createCareer({ seed: 'plus-club', mode: 'coach' });
+  play(s, 6);
+  const C = s.plus.club;
+  assert.equal(C.academy.length, 4);
+  const pr = C.academy.find(p => p.age >= 16);
+  if (pr) { const n = s.season.clubsById[s.clubId].roster.length; Career.plusOp(s, { op: 'club.promote', id: pr.id }); assert.equal(s.season.clubsById[s.clubId].roster.length, n + 1); }
+  const rep = Career.plusOp(s, { op: 'club.scout' });
+  assert.ok(rep.rows.length && rep.rows.every(r => r.hi - r.lo === rep.err * 2));
+  assert.throws(() => Career.plusOp(s, { op: 'club.scout' }), /already/);
+  Career.plusOp(s, { op: 'club.budget', id: 'academy' });
+  Career.plusOp(s, { op: 'club.staff', id: 'shooting' });
+  Career.plusOp(s, { op: 'club.philosophy', id: 'defense' });
+  assert.throws(() => Career.plusOp(s, { op: 'club.philosophy', id: 'run' }), /already/);
+  Career.plusOp(s, { op: 'club.rotation', id: 'deep' });
+  const team = s.season.clubsById[s.clubId].plusTeam;
+  assert.ok(team.tiroTriple >= 1 && team.defInterior >= 1 && team.resistencia >= 1, JSON.stringify(team));
+  const club = s.season.clubsById[s.clubId];
+  const young = club.roster.find(p => p.age <= 21);
+  if (young && club.roster.length > 10) { Career.plusOp(s, { op: 'club.loan', id: young.id }); assert.ok(!club.roster.some(p => p.id === young.id)); assert.equal(C.loans.length, 1); }
+  C.conf = 20; play(s, 1); assert.ok(C.ult || C.conf >= 20);
+  play(s, 10);
+  assertKeys(Career.summary(s).plus);
+  assert.throws(() => Career.plusOp(Career.createCareer({ seed: 'x', mode: 'player' }), { op: 'club.budget', id: 'academy' }), /coaches/);
+  const pm = play(Career.createCareer({ seed: 'plus-club-p', mode: 'player' }), 8);
+  const cards = Career.summary(pm).plus.blocks.find(b => b.id === 'club').cards.map(c => c.k);
+  assert.ok(cards.includes('club.adv') && cards.includes('club.rotation'));
+});
