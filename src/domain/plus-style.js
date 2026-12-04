@@ -45,9 +45,9 @@
       const c = Plus.life(state).counters || {}, y = state.year - 1;
       card(S, state, 'season', { n: y });
       for (const [ck, k] of [['titles', 'title'], ['mvps', 'mvp'], ['allStarWins', 'allstar'], ['euros', 'euro']]) { const now = c[ck] || 0; if (now > (S.seen[ck] || 0)) card(S, state, k, { n: y }); S.seen[ck] = now; }
-      // Modo cine: si ganaste la final, se guarda la repetición (las tres últimas).
+      // Modo cine: si ganaste la final, se guarda la repetición (la última, para no engordar el guardado).
       const lm = state.lastMatch;
-      if ((c.titles || 0) > (S.seen.finalTitles || 0) && lm && lm.events && lm.events.length < 1200) { S.finals.push({ y, replay: JSON.parse(JSON.stringify(lm)) }); if (S.finals.length > 3) S.finals.shift(); }
+      if ((c.titles || 0) > (S.seen.finalTitles || 0) && lm && lm.events && lm.events.length < 1200) { S.finals.push({ y, replay: JSON.parse(JSON.stringify(lm)) }); while (S.finals.length > 1) S.finals.shift(); /* solo la última: cada repetición pesa ~160 KB en el guardado */ }
       S.seen.finalTitles = c.titles || 0;
     },
     event(S, state, name) { if (name === 'heir') card(S, state, 'heir', { n: state.year }); },

@@ -408,7 +408,10 @@ Partía del aspecto (piel, 14 peinados, barba, 9 celebraciones), el vestidor con
 84. **Jugada de la semana (nueva).**
     - De cada partido, tu acción más difícil: triple, mate (bandeja difícil en la zona restringida) o tapón.
     - Se prefieren las del último cuarto y las de menor probabilidad. Guarda las 8 últimas.
-85. **Modo cine (nueva).** Al ganar la liga se guarda la repetición de la final (las 3 últimas); «Revivir» la abre en el visor de partidos.
+85. **Modo cine (nueva).**
+    - Al ganar la liga se guarda la repetición de la final.
+    - Solo la última, porque cada repetición pesa unos 160 KB en el guardado.
+    - «Revivir» la abre en el visor de partidos.
 
 ## Bloque 9 · Ritmo y retención (`plus-meta.js` + `reminders.js`)
 Partía de los logros, la Temporada Viva (foco de jornada y crónicas), los recordatorios locales opcionales de Android y los Momentos.

@@ -549,6 +549,37 @@ try {
     await tab(page, 'save'); const downloadEvent = page.waitForEvent('download'); await click(page, 'save-export');
     const download = await downloadEvent; assert.match(download.suggestedFilename(), /slot-1\.json$/);
   });
+  await scenario('Career+: every block renders at 360 px, actions work and modifiers reach the next game', { viewport: { width: 360, height: 800 } }, async page => {
+    const wait = () => page.waitForFunction(() => !CAA_APP.state.busy);
+    await newCareer(page, { seed: 'plus-browser' });
+    await tab(page, 'plus');
+    assert.equal(await page.locator('.plus-head').count(), 1);
+    const blocks = await page.locator('[data-action="plus-block"]').evaluateAll(els => els.map(e => e.dataset.block));
+    for (const b of ['dyn', 'match', 'train', 'club', 'comps', 'life', 'pet', 'style', 'meta', 'a11y']) assert.ok(blocks.includes(b), 'block ' + b);
+    for (const b of blocks) {
+      await page.locator(`[data-action="plus-block"][data-block="${b}"]`).click(); await wait();
+      assert.ok(await page.locator('.plus-card').count() >= 1, 'cards in ' + b);
+      const raw = await page.locator('#panel').innerText();
+      assert.ok(!/plus\.[a-z]+\.[a-zA-Z]/.test(raw), 'untranslated key in ' + b);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+      assert.equal(over, false, 'no horizontal scroll in ' + b);
+    }
+    // Acciones reales: jugada de pizarra y charla; llegan como modificadores del equipo.
+    await page.locator('[data-action="plus-block"][data-block="match"]').click(); await wait();
+    await page.locator('[data-action="plus-op"][data-op="match.setplay"]').first().click(); await wait();
+    await page.locator('[data-action="plus-op"][data-op="match.talk"]').first().click(); await wait();
+    assert.ok(await page.locator('.plus-mods .chip').count() >= 2, 'modifiers shown');
+    // Recompensa diaria y tema de la interfaz.
+    await page.locator('[data-action="plus-block"][data-block="meta"]').click(); await wait();
+    await page.locator('[data-action="plus-op"][data-op="meta.checkin"]').click(); await wait();
+    assert.equal(await page.evaluate(() => CAA_APP.state.career.state.plus.meta.streak.n), 1);
+    await page.locator('[data-action="plus-block"][data-block="style"]').click(); await wait();
+    await page.locator('[data-action="plus-op"][data-op="style.theme"][data-args*="retro"]').click(); await wait();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.uitheme), 'retro');
+    await page.locator('[data-action="plus-op"][data-op="style.theme"][data-args*="classic"]').click(); await wait();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.uitheme || ''), '');
+  });
+
   await scenario('Pet: voxel portrait, coat and background, care rules, rename and 360 px layout', { viewport: { width: 360, height: 800 } }, async page => {
     const pick = async sel => { await page.locator(sel).click(); await page.waitForFunction(() => !CAA_APP.state.busy); };
     await newCareer(page, { seed: 'pet-browser' });
@@ -602,7 +633,7 @@ try {
     await page.evaluate(() => { CAA_APP.state.career.state.life.style = 999; CAA_APP.state.career.summary.life.style = 999; });
     await pick('[data-action="pet-view"][data-view="shop"]');
     assert.equal(await page.locator('[data-action="pet-buy"]').count(), 6);
-    await page.locator('[data-action="pet-buy"] >> nth=0').scrollIntoViewIfNeeded(); await page.locator('[data-action="pet-buy"] >> nth=0').dispatchEvent('click'); await page.waitForFunction(() => !CAA_APP.state.busy);
+    await page.locator('[data-action="pet-buy"] >> nth=0').dispatchEvent('click'); await page.waitForFunction(() => !CAA_APP.state.busy);
     await pick('[data-action="pet-view"][data-view="style"]');
     await page.locator('[data-action="pet-equip"] >> nth=0').dispatchEvent('click'); await page.waitForFunction(() => !CAA_APP.state.busy);
     assert.ok(await page.evaluate(() => Object.keys(CAA_APP.state.career.summary.pet.equipped).length >= 1));
