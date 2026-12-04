@@ -250,3 +250,26 @@ test('Block 7 · pet: second pet, litter, club mascot, minigames, vet, diary, se
   assert.ok(Q.memorial.length >= 1);
   assertKeys(Career.summary(s).plus);
 });
+
+test('Block 8 · style: combo celebration, tattoos and era hair unlocks, retro jerseys, home court, cards, theme, camera, play of the week, cinema', () => {
+  const Voxel = require('../src/render/voxel.js');
+  const s = Career.createCareer({ seed: 'plus-style', mode: 'player' });
+  Career.plusOp(s, { op: 'style.combo', ids: ['point', 'flex'] });
+  assert.throws(() => Career.plusOp(s, { op: 'style.combo', ids: ['point'] }), /two/);
+  assert.throws(() => Career.plusOp(s, { op: 'style.tattoo', id: 'sleeve' }), /locked/);
+  assert.throws(() => Career.plusOp(s, { op: 'style.hair', id: 'flattop' }), /locked/);
+  for (const [op, id] of [['style.court', 'street'], ['style.theme', 'retro'], ['style.cam', 'high']]) Career.plusOp(s, { op, id });
+  play(s, 60);
+  const S = s.plus.style;
+  assert.ok(S.potw.length >= 1, 'play of the week');
+  assert.ok(S.cards.some(c => c.k === 'season'), 'season card');
+  s.player.career.totals.gp = 200; s.history = [1, 2, 3, 4, 5, 6];
+  Career.plusOp(s, { op: 'style.tattoo', id: 'sleeve' });
+  Career.plusOp(s, { op: 'style.hair', id: 'flattop' });
+  assert.equal(s.life.look.hair, 'flattop');
+  // El avatar dibuja el peinado y el tatuaje sin colores que falten.
+  const look = Object.assign(require('../src/domain/gear.js').avatarLook(s), { tattoo: 'sleeve' });
+  for (const hair of ['mullet', 'flattop', 'jheri', 'retroafro']) { const g = Voxel.avatarGeometry({ look: Object.assign({}, look, { hair }), handedness: 'right' }, {}); for (const c of g.cubes) assert.ok(g.colors[c.color], hair + ' ' + c.color); }
+  S.finals.push({ y: 2026, replay: { schemaVersion: 1, events: [] } }); Career.plusOp(s, { op: 'style.watch', i: S.finals.length - 1 });
+  assertKeys(Career.summary(s).plus);
+});

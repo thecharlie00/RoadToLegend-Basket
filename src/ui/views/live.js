@@ -94,7 +94,11 @@
         const k0 = kitOf(m.teams[0].name), k1 = kitOf(m.teams[1].name), dist = Math.hypot(...k0.jersey.map((v, q) => v - k1.jersey[q]));
         if (dist < 0.35) { k1.jersey = [0.94, 0.93, 0.9]; k1.shorts = [0.86, 0.85, 0.82]; }
         const g = CAA.Voxel.geometry(m, 0, 1, { frame: fr, kits: [k0, k1], ball: state.career.summary && state.career.summary.era ? state.career.summary.era.ball : null, women: ui.careerWomen(), me: ui.meOnCourt ? ui.meOnCourt() : null, quality: 'balanced', colorMode: state.settings.colorMode, highContrast: state.settings.highContrast, reducedMotion: reduced, t: ts / 1000, hype: clutch ? 1 : ui.liveSim.cam.shake > 0.05 ? 0.95 : 0.35 });
-        const cam = CAA.LiveSim.camera(ui.liveSim, canvas.clientWidth / Math.max(1, canvas.clientHeight || canvas.clientWidth * 9 / 16));
+        let cam = CAA.LiveSim.camera(ui.liveSim, canvas.clientWidth / Math.max(1, canvas.clientHeight || canvas.clientWidth * 9 / 16));
+        // Cámara elegida en Carrera+ (idea 83): retransmisión, desde la línea de fondo o cenital.
+        const camMode = state.career.state && state.career.state.plus && state.career.state.plus.style ? state.career.state.plus.style.cam : 'broadcast';
+        if (camMode === 'baseline') cam = Object.assign({}, cam, { eye: [cam.target[0] + (cam.target[0] >= 0 ? 15 : -15), cam.eye[1] * 0.7 + 1, cam.target[2]] });
+        else if (camMode === 'high') cam = Object.assign({}, cam, { eye: [cam.target[0] + (cam.eye[0] - cam.target[0]) * 0.5, cam.eye[1] * 1.9 + 4, cam.target[2] + (cam.eye[2] - cam.target[2]) * 0.5] });
         g.light = Object.assign(CAA.Voxel.studioLight(cam.eye, cam.target), { ambient: 0.5, aoMin: 0.8 }); g.gain = 1.1; g.fog = { near: 30, far: 95, color: [0.08, 0.09, 0.16], eye: cam.eye };
         ui.liveRenderer.draw(g, cam);
         liveFx(CAA.LiveSim.drain(ui.liveSim), raw);

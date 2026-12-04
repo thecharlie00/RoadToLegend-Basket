@@ -252,6 +252,11 @@
       if (style === 'cornrows') for (const x of [-0.15, -0.05, 0.05, 0.15]) part(x, 2.07, -0.02, 0.05, 0.04, 0.46, 'skinA');
       if (style === 'topknot') { part(0, 2.14, -0.05, 0.18, 0.14, 0.18, 'hair'); part(0, 2.26, -0.05, 0.12, 0.1, 0.12, 'hair'); }
       if (style === 'fade') part(0, 1.9, -0.02, 0.43, 0.06, 0.42, 'skinA');
+      // Peinados de época (Carrera+ idea 78).
+      if (style === 'mullet') part(0, 1.72, -0.22, 0.4, 0.36, 0.08, 'hair');
+      if (style === 'flattop') part(0, 2.14, -0.02, 0.42, 0.34, 0.4, 'hair');
+      if (style === 'jheri') { for (const [x, z] of [[-0.18, 0.08], [0.18, 0.08], [-0.18, -0.14], [0.18, -0.14]]) part(x, 2.04, z, 0.16, 0.12, 0.16, 'hair'); part(0, 1.74, -0.2, 0.44, 0.36, 0.08, 'hair'); }
+      if (style === 'retroafro') { part(0, 2.1, -0.02, 0.7, 0.32, 0.64, 'hair'); part(0, 1.98, 0.1, 0.62, 0.06, 0.5, 'band70'); }
     }
     if (lk && lk.beard === 'full') part(0, 1.62, 0.18, 0.38, 0.14, 0.1, 'hair'); else if (lk && lk.beard === 'stubble') part(0, 1.62, 0.2, 0.34, 0.08, 0.04, 'hair');
     else if (lk && lk.beard === 'goatee') part(0, 1.58, 0.2, 0.12, 0.12, 0.06, 'hair'); else if (lk && lk.beard === 'mustache') part(0, 1.7, 0.22, 0.2, 0.04, 0.04, 'hair');
@@ -263,6 +268,12 @@
       part(x, y + 0.26 * dir, z + 0.02, 0.19, 0.26, 0.22, 'skinA');
       part(x, y + 0.52 * dir, z + 0.04, 0.21, 0.14, 0.21, 'skinShade');
       if (colors.g_wrist) part(x, y + 0.46 * dir, z + 0.03, 0.2, 0.07, 0.22, 'g_wrist');
+      // Tatuajes (Carrera+ idea 77): en el brazo de tiro.
+      if (lk && lk.tattoo && x * side > 0) {
+        if (lk.tattoo === 'sleeve') part(x, y + 0.26 * dir, z + 0.02, 0.2, 0.24, 0.23, 'ink');
+        else if (lk.tattoo === 'band') part(x, y + 0.2 * dir, z + 0.02, 0.2, 0.05, 0.23, 'ink');
+        else part(x + 0.1 * Math.sign(x), y + 0.12 * dir, z + 0.04, 0.03, 0.08, 0.08, 'ink');
+      }
     };
     if (!pose) { arm(-0.5, 1.3, sway, -1); arm(0.5, 1.3, -sway, -1); }
     else if (pose === 'point') { arm(-0.5 * side, 1.3, 0, -1); arm(0.48 * side, 1.44, 0, 1); }
@@ -317,7 +328,7 @@
       paint: hex(hc ? '#1d4667' : '#1f6079'), line: hex('#fff4d8'), logo: hex('#f6e3bd'),
       board: hex('#cfe6ec'), boardFrame: hex('#8fa9b5'), boardInner: hex('#e2494a'), rim: hex('#ff713d'), rimDark: hex('#c4491f'), post: hex('#344d58'), postPad: hex('#20313a'), clock: hex('#ffcf4a'),
       seatA: hex('#232a5c'), seatB: hex('#3a2f6b'), seatEdge: hex('#171c40'), bench: hex('#2a3140'), benchPly: hex('#3f4b63'), table: hex('#2a3140'), tablePly: hex('#5b6780'), tablePly2: hex('#7a8698'),
-      home: hex(cb ? '#5aa9ff' : '#36b98a'), away: hex(cb ? '#ff9f43' : '#ef7565'), skinA: hex('#c98c62'), skinB: hex('#805137'), skinC: hex('#e0b48c'), hair: hex('#252323'),
+      home: hex(cb ? '#5aa9ff' : '#36b98a'), away: hex(cb ? '#ff9f43' : '#ef7565'), skinA: hex('#c98c62'), ink: hex('#1f2a44'), band70: hex('#e8412c'), skinB: hex('#805137'), skinC: hex('#e0b48c'), hair: hex('#252323'),
       shorts: hex('#182c38'), shortsTrim: hex('#f3efe7'), shoeSole: hex('#f2eee4'), shoes: hex('#2b3546'), sock: hex('#f2eee4'),
       homeShorts: hex(cb ? '#1c4b80' : '#14684f'), awayShorts: hex(cb ? '#8a4a12' : '#8f3a30'), homeSock: hex('#f2eee4'), awaySock: hex('#2a2a33'),
       ball: hex('#ffb547'), ballSeam: hex('#8a3c0c'), ballTrail: hex('#ff9a3c'), shadow: hex('#5b4124'), shadowDeep: hex('#3a2a17'),

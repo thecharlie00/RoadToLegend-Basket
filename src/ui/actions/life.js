@@ -98,6 +98,7 @@
       let args = {}; try { args = JSON.parse(el.dataset.args || '{}'); } catch (_) {}
       const r = await ui.worker.send('career.plus', { state: state.career.state, config: Object.assign({ now: Date.now() }, args, { op: el.dataset.op }) });
       await acceptCareer(r);
+      if (el.dataset.op === 'style.watch') { state.tab = 'match'; state.screen = 'game'; }
       haptic('select');
     };
     exact["pet-cat"] = async (name, el) => { state.petCat = el.dataset.cat === 'tricks' ? 'tricks' : 'style'; };

@@ -161,6 +161,7 @@
   }
 
   function render() {
+    { const st = state.career.state && state.career.state.plus && state.career.state.plus.style; const th = st && st.theme !== 'classic' ? st.theme : ''; if (doc.documentElement.dataset.uitheme !== th) { if (th) doc.documentElement.dataset.uitheme = th; else delete doc.documentElement.dataset.uitheme; } }
     // Los lienzos 3D sobreviven al repintado (ver keepCanvas): solo se liberan si su pantalla ya no está.
     if (petTimer) { root.clearTimeout(petTimer); petTimer = null; }
     const active = doc.activeElement;

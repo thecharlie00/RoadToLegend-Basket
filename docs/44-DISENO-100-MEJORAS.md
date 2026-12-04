@@ -375,3 +375,37 @@ Partía de la mascota 5.6 (informe 42).
     - Las mascotas mayores tienen canas en el hocico y la cabeza (vóxel).
     - Desbloquean el «Truco de abuelo» (dificultad 0,9), solo para mayores.
 75. **Recuerdo en la dinastía (nueva).** Al tomar el relevo, la mascota (y la segunda) quedan en «Mascotas de la familia» con su generación y su edad. La mascota principal sigue con el heredero.
+
+## Bloque 8 · Personalización y estética (`plus-style.js` + `voxel.js`, `arcade3d.js`, `live.js`, `app.js`)
+Partía del aspecto (piel, 14 peinados, barba, 9 celebraciones), el vestidor con equipamiento visible en el avatar 3D y el visor de partidos.
+
+76. **Celebración combinada (nueva).**
+    - Cinco parejas de gestos: señalar + músculo, shimmy + corona, gafas + saludo, silencio + corazón, arquero + señalar.
+    - El avatar hace los dos gestos seguidos en 2,6 s (1,3 s cada uno).
+77. **Tatuajes (nueva).**
+    - Estrella (50 partidos), brazalete (120 partidos) y manga (5 temporadas).
+    - Se dibujan en el brazo de tiro del avatar 3D.
+78. **Peinados de época (nueva).**
+    - Mullet (2 temporadas), flat top de los 90 (4), rizos de los 80 (6) y afro de los 70 con cinta (50 de fama).
+    - Tienen modelo vóxel propio.
+79. **Camisetas retro (nueva).** Al ganar a un club, 1 de cada 8 veces te llevas su camiseta clásica (una por club), con aviso en el buzón.
+80. **Pista de casa (nueva).** El suelo de los minijuegos 3D: parqué, noche, azul o asfalto.
+81. **Cromos (nueva).**
+
+    | Cromo | Rareza |
+    |---|---|
+    | De cada temporada | común |
+    | Partido de 30 puntos o más | raro |
+    | All-Star | raro |
+    | Relevo | raro |
+    | Título de liga | épico |
+    | Título europeo | épico |
+    | MVP | legendario |
+
+    - Guarda hasta 60. Nunca se compran.
+82. **Temas de la interfaz (nueva).** Clásico, noche (azul profundo) y retro (morado con neón): `data-uitheme` en `<html>` con los tokens de color redefinidos.
+83. **Cámara del directo (nueva).** Retransmisión, línea de fondo o cenital: se ajusta el ojo de la cámara del directo 3D.
+84. **Jugada de la semana (nueva).**
+    - De cada partido, tu acción más difícil: triple, mate (bandeja difícil en la zona restringida) o tapón.
+    - Se prefieren las del último cuarto y las de menor probabilidad. Guarda las 8 últimas.
+85. **Modo cine (nueva).** Al ganar la liga se guarda la repetición de la final (las 3 últimas); «Revivir» la abre en el visor de partidos.

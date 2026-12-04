@@ -31,6 +31,9 @@
   }
   function geometry(view, options = {}) {
     const colors = Object.assign({}, CAA.Voxel.palette(options), { mine: hex(options.jersey || '#ff7a1f'), rival: hex('#3be3ff') });
+    // Pista de casa (Carrera+ idea 80): suelo elegido por el jugador.
+    const FLOORS = { night: ['#2b3350', '#252c47', '#323b5c'], blue: ['#3d6fb0', '#36649f', '#4679bd'], street: ['#6d6f73', '#636569', '#77797d'] };
+    if (FLOORS[options.homeCourt]) { const f = FLOORS[options.homeCourt]; colors.court = hex(f[0]); colors.courtA = hex(f[1]); colors.courtB = hex(f[2]); }
     const court = CAA.Voxel.courtGeometry('FIBA-2026', 'low');
     const cubes = court.cubes.filter(c => c.x > -2);
     const add = (x, y, z, sx, sy, sz, color, yaw = 0) => cubes.push({ x, y, z, sx, sy, sz, color, yaw });

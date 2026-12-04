@@ -14,7 +14,7 @@
       const items = CAA.Content.packs().shop.items;
       const color = slot => { const item = items.find(i => i.id === (life.equipment || {})[slot]); return item ? item.color : null; };
       const p = s.player;
-      return { mode: s.mode, name: p ? p.name : s.coach.name, height: p ? p.height : 190, archetype: p ? p.archetype : null, handedness: p ? p.handedness : 'right', women: !!(s.league && s.league.gender === 'f'), look: ui.tryLook ? ui.tryLook(s.look || null) : (s.look || null), equipment: { jersey: color('jersey'), shoes: color('shoes'), accessory: color('accessory') } };
+      return { mode: s.mode, name: p ? p.name : s.coach.name, height: p ? p.height : 190, archetype: p ? p.archetype : null, handedness: p ? p.handedness : 'right', women: !!(s.league && s.league.gender === 'f'), look: (L0 => { const st = state.career.state && state.career.state.plus && state.career.state.plus.style; return L0 && st && st.tattoo ? Object.assign({}, L0, { tattoo: st.tattoo }) : L0; })(ui.tryLook ? ui.tryLook(s.look || null) : (s.look || null)), equipment: { jersey: color('jersey'), shoes: color('shoes'), accessory: color('accessory') } };
     }
     function face(p) { return CAA.Faces ? CAA.Faces.svg(p, 26) : ''; }
     function avatarHtml() {
@@ -76,10 +76,14 @@
         }
         // Celebración: al tocar el modelo hace la celebración elegida en «Aspecto» durante 1,6 s.
         if (ui.avatarDrawn === canvas && !state.celebrate && offscreen(canvas)) { if (!doc.hidden && !CAA.A11Y.reduced(state.settings) && (state.tab === 'life' || state.tab === 'gear')) frame('avatar', drawAvatar); return; }
-        const cel = state.celebrate, ph = cel ? (root.performance.now() - cel) / 1600 : 1;
+        // Celebración combinada (Carrera+ idea 76): dos gestos seguidos.
+        const combo = state.career.state && state.career.state.plus && state.career.state.plus.style ? state.career.state.plus.style.combo : null, two = combo && combo.length === 2;
+        const cel = state.celebrate, ph = cel ? (root.performance.now() - cel) / (two ? 2600 : 1600) : 1;
         if (cel && ph >= 1) state.celebrate = null;
         const reduced = CAA.A11Y.reduced(state.settings);
-        const g = CAA.Voxel.avatarGeometry(avatarProfile(), { colorMode: state.settings.colorMode, highContrast: state.settings.highContrast, celebrate: !!state.celebrate, phase: Math.min(1, ph), t: reduced ? null : root.performance.now() / 1000 });
+        let prof = avatarProfile(), phase = Math.min(1, ph);
+        if (state.celebrate && two && prof && prof.look) { const first = ph < 0.5; prof = Object.assign({}, prof, { look: Object.assign({}, prof.look, { celebration: combo[first ? 0 : 1] }) }); phase = Math.min(1, first ? ph * 2 : (ph - 0.5) * 2); }
+        const g = CAA.Voxel.avatarGeometry(prof, { colorMode: state.settings.colorMode, highContrast: state.settings.highContrast, celebrate: !!state.celebrate, phase, t: reduced ? null : root.performance.now() / 1000 });
         // Peana con el color del nivel del cromo y cámara en ligero vaivén (estático con movimiento reducido).
         const pl = state.career && state.career.summary && state.career.summary.player, tk = pl ? (pl.ovr >= 85 ? '#8b5cf6' : pl.ovr >= 80 ? '#e2b23b' : pl.ovr >= 68 ? '#b9c3ca' : '#c08a52') : '#ff7a1f';
         g.colors.ped_a = [0.08, 0.09, 0.18]; g.colors.ped_b = [parseInt(tk.slice(1, 3), 16) / 255, parseInt(tk.slice(3, 5), 16) / 255, parseInt(tk.slice(5, 7), 16) / 255];
