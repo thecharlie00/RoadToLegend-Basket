@@ -174,6 +174,16 @@
       if (!p.speed) return;
       if (p.hold > 0) { p.hold -= dt; return; }
       const m = raw.match, prof = pbProfile(m);
+      // Carrera+ «solo mis jugadas»: las posesiones en las que no participas pasan al instante.
+      const plusM = state.career.state.plus && state.career.state.plus.match;
+      if (plusM && plusM.mineOnly) {
+        const pid = state.career.state.player && state.career.state.player.id;
+        while (p.seq < m.events.length) {
+          const e = m.events[p.seq], own = pid ? (e.player === pid || e.shooter === pid || e.passer === pid || e.assist === pid) : e.team === raw.userTeam;
+          if (own || e.type === 'periodEnd' || e.type === 'final') break;
+          p.cursor = Math.max(p.cursor, evAbs(prof, e.period, e.clock)); p.seq++;
+        }
+      }
       // Con el 3D a la vista, el directo espera a que la retransmisión escenifique la jugada anterior: así cada punto del
       // marcador llega con su canasta (como en la tele) y no se ven puntos sin jugada.
       const tv = state.liveView !== '2d' && ui.liveSim && ui.liveSim.id === m.matchId && doc.getElementById('live3d') && !CAA.A11Y.reduced(state.settings);

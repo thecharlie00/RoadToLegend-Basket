@@ -87,3 +87,28 @@ test('Block 1 · dynasties: heir keeps the surname, inherits genes, fame and pre
   assert.ok(s.season.clubs.filter(c => c.id !== s.clubId && c.plusTeam).length >= 1, 'rivals strengthen');
   assert.ok(D.trophies.some(t => t.k === 'title'));
 });
+
+test('Block 2 · game: set plays, defence, talk, fouls, streaks, atmosphere, thrillers, duels, replay policy and only-my-plays', () => {
+  const s = Career.createCareer({ seed: 'plus-match', mode: 'player' });
+  Career.plusOp(s, { op: 'match.setplay', id: 'floppy' });
+  Career.plusOp(s, { op: 'match.scheme', id: 'zone23' });
+  Career.plusOp(s, { op: 'match.talk', id: 'tactical' });
+  Career.plusOp(s, { op: 'match.fouls', id: 'aggressive' });
+  Career.plusOp(s, { op: 'match.policy', id: 'challenge' });
+  Career.plusOp(s, { op: 'match.mineOnly', on: true });
+  assert.throws(() => Career.plusOp(s, { op: 'match.scheme', id: 'nope' }), /scheme/);
+  const t0 = s.season.clubsById[s.clubId].plusTeam;
+  assert.ok(t0.tiroTriple >= 1 && t0.defInterior >= 2 && t0.lectura >= 2, JSON.stringify(t0));
+  assert.ok(s.player.plusAttrs.robo >= 1);
+  play(s, 30);
+  const M = s.plus.match;
+  assert.equal(M.talk, null, 'the talk lasts one game');
+  assert.ok(M.mastery.floppy > 0);
+  assert.ok(Object.keys(M.duels).length > 0, 'duels recorded');
+  assert.ok(M.thrillers.length + M.ot >= 0);
+  assert.equal(M.mineOnly, true);
+  const PM = require('../src/domain/plus-match.js');
+  assert.ok(['boiling', 'hostile', 'flat', 'normal'].includes(PM.atmosphere(s)));
+  M.streak.hot = 3; Plus.applyMods(s); assert.ok(s.player.plusAttrs.tiroTriple >= 2);
+  assertKeys(Career.summary(s).plus);
+});

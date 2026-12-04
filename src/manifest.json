@@ -253,6 +253,11 @@
       "worker": true
     },
     {
+      "id": "plus-match",
+      "path": "src/domain/plus-match.js",
+      "worker": true
+    },
+    {
       "id": "career",
       "path": "src/domain/career.js",
       "worker": true

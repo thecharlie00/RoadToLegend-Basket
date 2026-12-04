@@ -95,3 +95,59 @@ Partía de Familia y Dinastías (`family.js`, `career-world.js`): pareja, hijos 
     - El récord familiar de puntos cae: fama +3.
     - El primer título de cada generación nueva.
     - Todos se guardan en «Historia de la saga».
+
+## Bloque 2 · Partido (`plus-match.js`)
+Partía del directo con decisiones (tiempos muertos, faltas tácticas), la Jugada Maestra, las rachas en la prensa y las velocidades de reproducción. El motor de partido no se toca: las decisiones llegan como modificadores del próximo partido y lo que ocurre se lee de la línea de StatsBook y de los eventos.
+
+11. **Jugadas de pizarra (nueva).**
+    - Cuernos (poste, pase), Floppy (triple, media), Ascensor (triple, velocidad) y Alley-oop (mate, salto).
+    - Dan +1 en ambos atributos para el equipo.
+    - El dominio sube 6 por partido; a partir de 50 da +1 más en el primer atributo.
+12. **Defensas (nueva).**
+
+    | Defensa | Efecto |
+    |---|---|
+    | Individual | defensa exterior +1 |
+    | Zona 2-3 | defensa interior +2, exterior −1 |
+    | Zona 3-2 | exterior +1, interior +1, rebote defensivo −1 |
+    | Presión | robo +2, resistencia −1 |
+
+    - Cada rival tiene un estilo determinista: rápido, lento, interior o triples.
+    - La defensa que lo contrarresta da +1 de lectura: individual contra el rápido, presión contra el lento, 2-3 contra el interior y 3-2 contra el triplista.
+13. **Faltas (nueva).**
+    - Prudente: defensa exterior −1.
+    - Normal: sin efecto.
+    - Agresivo: robo y tapón +1, con un 20 % de problemas de faltas por partido (moral −1).
+14. **Charla previa (amplía los tiempos muertos).** Dura un solo partido:
+    - motivadora: liderazgo y clutch +1 al equipo;
+    - táctica: lectura +2 al equipo;
+    - tranquila: tiro libre y clutch +1 para ti.
+15. **Racha (nueva).**
+    - Se compara cada partido con tu media de la temporada: ±6 puntos.
+    - Dos partidos calientes dan tiro +1 y clutch +1; tres, tiro +2. Aviso en el buzón.
+    - Dos fríos dan tiro −1.
+16. **Finales de infarto (nueva).**
+    - Partidos decididos por 3 puntos o menos; los 8 últimos, con un contador.
+    - Ganar uno da fama +1 y aviso en el buzón.
+17. **Prórrogas (nueva).** Se detectan por los eventos del quinto periodo en adelante: carga +6 y apunte en el registro.
+18. **Ritmo del rival (nueva).** Lo da el estilo de la idea 12, que se ve en «Próximo rival».
+19. **Duelos (nueva).** Tus puntos contra los del máximo anotador rival, partido a partido. Guarda hasta 12 rivales con su balance.
+20. **Revisión arbitral (nueva).**
+    - Puedes aceptar las decisiones o pedir revisión.
+    - Pedirla da +1 de lectura al equipo.
+    - En partidos ajustados (5 puntos o menos), un 55 % de acierto: moral +1, o −1 si falla.
+21. **Ambiente (nueva).**
+    - Hirviendo (playoffs o derbi en casa): clutch +1 al equipo.
+    - Hostil (derbi fuera): clutch −1.
+    - Apagado (tramo final y en la parte baja de la tabla): liderazgo −1.
+    - Derbi: misma ciudad o los dos más fuertes de la liga.
+22. **Viajes (nueva).** Dos partidos seguidos fuera: resistencia −2 y velocidad −1.
+23. **Calendario apretado (nueva).**
+    - Una semana de cada seis.
+    - Dosificar: tiro −1 y resistencia +2 en el partido, carga −10.
+    - Darlo todo: carga +8 (más riesgo de lesión en el motor).
+24. **Partidos especiales (nueva).**
+    - Homenaje, despedida de una leyenda o benéfico: un 6 % de probabilidad por semana, con aviso.
+    - Homenaje y despedida: liderazgo +1.
+    - Benéfico: fama +2 y afición +1 después del partido.
+25. **Solo mis jugadas (nueva).** En el directo, con la opción activada, las posesiones en las que no participas (o las del rival, si entrenas) pasan al instante.
