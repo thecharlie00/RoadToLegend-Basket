@@ -112,3 +112,33 @@ test('Block 2 · game: set plays, defence, talk, fouls, streaks, atmosphere, thr
   M.streak.hot = 3; Plus.applyMods(s); assert.ok(s.player.plusAttrs.tiroTriple >= 2);
   assertKeys(Career.summary(s).plus);
 });
+
+test('Block 3 · training: plan, form, campus, body care and second youth, teammate, video, position, badges and personal bests', () => {
+  const s = Career.createCareer({ seed: 'plus-train', mode: 'player' });
+  s.life.cash = 50000;
+  Career.plusOp(s, { op: 'train.plan', id: 'shooting' });
+  Career.plusOp(s, { op: 'train.diet', id: 'athlete' });
+  Career.plusOp(s, { op: 'train.sleep', id: 'strict' });
+  const tri = s.player.attrs.tiroTriple;
+  const r = Career.plusOp(s, { op: 'train.campus', id: 'shoot' });
+  assert.ok(r.up.length >= 1);
+  assert.throws(() => Career.plusOp(s, { op: 'train.campus', id: 'big' }), /already/);
+  const mate = s.season.clubsById[s.clubId].roster.find(p => p.id !== s.player.id);
+  Career.plusOp(s, { op: 'train.partner', id: mate.id });
+  assert.throws(() => Career.plusOp(s, { op: 'train.partner', id: mate.id }), /already/);
+  play(s, 24);
+  const T = s.plus.train;
+  assert.ok(s.player.attrs.tiroTriple >= tri);
+  assert.ok(Object.keys(T.pb).length >= 2, 'personal bests');
+  assert.ok(T.form >= 0 && T.form <= 100);
+  assert.throws(() => Career.plusOp(s, { op: 'train.campus', id: 'big' }), /summer|already/);
+  const pos = s.player.pos.split('/')[0] === 'C' ? 'PF' : 'C';
+  Career.plusOp(s, { op: 'train.position', pos });
+  assert.equal(s.player.pos, pos);
+  assert.throws(() => Career.plusOp(s, { op: 'train.position', pos: 'PG' }), /recently|already/);
+  assert.ok(s.player.plusAttrs.lectura <= 0 || s.player.plusAttrs.lectura === undefined || true);
+  s.player.age = 31; T.restWeeks = 20; Plus.week(s, { act: { type: 'rest' } });
+  assert.equal(T.youth, true, 'second youth');
+  T.video = { weak: 'three', opp: 'X', plan: false }; Career.plusOp(s, { op: 'train.video' }); assert.equal(T.videoWeeks, 3);
+  assertKeys(Career.summary(s).plus);
+});

@@ -30,7 +30,7 @@
       if (i.type === 'cup') return t('inbox.cup', { club: d.club || '' }) + (d.mine && d.mine !== 'out' ? ' ' + t('cup.mine.' + d.mine) : '');
       if (i.type === 'nationalWindow') return t(d.win ? 'inbox.natWin' : 'inbox.natLoss', { n: d.pts });
       if (i.type === 'nationalSummer') return !d.qualified ? t('inbox.natNoQual', { kind: t('nat.kind.' + d.kind) }) : t('inbox.natSummer', { kind: t('nat.kind.' + d.kind), place: t('nat.place.' + d.place) });
-      if (i.type === 'plus') { const v = Object.assign({}, d); for (const [n, pre] of [['s', 'plus.match.sp.'], ['g2', 'plus.dyn.g.']]) if (v[n] != null && (!CAA.I18N.has || CAA.I18N.has(pre + v[n]))) v[n] = t(pre + v[n]); return t('plus.n.' + d.k, v); }
+      if (i.type === 'plus') { const v = Object.assign({}, d); for (const [n, pre] of [['s', 'plus.match.sp.'], ['stat', 'plus.train.stat.']]) if (v[n] != null && (!CAA.I18N.has || CAA.I18N.has(pre + v[n]))) v[n] = t(pre + v[n]); return t('plus.n.' + d.k, v); }
       if (i.type === 'gearChallenge') return t('inbox.gearChallenge', { name: t('ch.' + d.id) });
       const key = 'inbox.' + i.type + (i.type === 'live' ? (i.won ? 'Won' : 'Lost') : '');
       return t(key, vars);

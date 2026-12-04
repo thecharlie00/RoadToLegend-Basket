@@ -151,3 +151,63 @@ Partía del directo con decisiones (tiempos muertos, faltas tácticas), la Jugad
     - Homenaje y despedida: liderazgo +1.
     - Benéfico: fama +2 y afición +1 después del partido.
 25. **Solo mis jugadas (nueva).** En el directo, con la opción activada, las posesiones en las que no participas (o las del rival, si entrenas) pasan al instante.
+
+## Bloque 3 · Entrenamiento y progreso (`plus-train.js`)
+Partía del botón Entrenar (con foco), la práctica, los minijuegos, la carga y la fatiga, y el declive por edad de `Player.develop`. Todo el progreso nuevo es gradual: acumula fracciones y sube +1 entero, y nunca pasa del potencial.
+
+26. **Plan semanal (nueva).** Cada atributo del plan acumula 0,18 por semana.
+
+    | Plan | Atributos | Carga | Forma |
+    |---|---|---|---|
+    | Equilibrado | media, pase, defensa exterior, resistencia | 0 | 0 |
+    | Tiro | cerca, media, triple, libre | +3 | −1 |
+    | Físico | velocidad, aceleración, salto, fuerza | +8 | −3 |
+    | Táctica | lectura, visión, defensa exterior e interior | +1 | 0 |
+    | Recuperación | ninguno | −12 | +6 |
+
+    - Si entrenas, el plan da +1 a sus dos primeros atributos para el equipo.
+27. **Campus de verano (nueva).**
+    - Solo en las semanas 0 a 2 y una vez por verano; cuesta 3.000 €.
+    - Tiro (triple, media), pívots (poste, rebote ofensivo), bases (manejo, pase) o físico (salto, velocidad).
+    - Da +1 en dos atributos y +40 de experiencia.
+28. **Forma (nueva).**
+    - Va de 0 a 100 y empieza en 60.
+    - Cada semana se le suma la forma del plan.
+    - La acción de la semana también cuenta: descanso +6, entrenar −3, jugar −1.
+    - Sueño estricto y dieta de atleta suman +1 cada uno.
+    - Pico (80 o más): velocidad y resistencia +1. Bache (menos de 30): −1.
+29. **Dieta y sueño (nueva).**
+    - La dieta de atleta (150 €/semana; vuelve a la normal si no hay dinero) da durabilidad +1.
+    - El sueño estricto da resistencia +1 y moral −1 cada 4 semanas.
+30. **Entrenar con un compañero (nueva).**
+    - Una sesión por semana: química +12 con ese compañero (guarda hasta 6) y +0,3 de lectura.
+    - Con química media de 60 o más, el equipo gana pase +1.
+31. **Análisis de vídeo (nueva).** Tras cada partido se busca un punto débil:
+
+    | Punto débil | Condición |
+    |---|---|
+    | Triple | menos del 25 % con 4 o más intentos |
+    | Finalización | menos del 35 % en tiros de campo con 8 o más intentos |
+    | Rebote | ala-pívot o pívot con menos de 4 en 20 minutos |
+    | Dirección | base con menos de 3 asistencias en 20 minutos |
+
+    - Si aceptas el plan, durante 3 semanas ese atributo acumula 0,35 por semana.
+32. **Segunda juventud (nueva).**
+    - Cuidado del cuerpo = 40 + dieta (25) + sueño (20) + semanas de descanso (hasta 15).
+    - A partir de 30 años, con 70 o más: velocidad y resistencia +1, con aviso.
+    - Se pierde si baja de 55.
+33. **Cambio de posición (nueva).** Cada dos temporadas: cambia la posición y recalcula la media; lectura −1 durante 8 semanas.
+34. **Medallas de rol (nueva).** Se calculan cada semana con los números de la temporada (8 partidos o más); hasta 3 a la vez, cada una +1:
+
+    | Medalla | Condición | Atributos |
+    |---|---|---|
+    | Especialista defensivo | robos + tapones ≥ 2,2 por partido | robo, defensa exterior |
+    | Sexto hombre | menos de 24 minutos y 10 o más puntos | clutch |
+    | Francotirador | 3 triples o más por partido al 40 % | triple |
+    | Dueño del tablero | 8 rebotes o más | rebotes |
+    | General de pista | 6 asistencias o más | pase, visión |
+    | Hombre de hierro | 95 % de los partidos jugados | resistencia, durabilidad |
+
+35. **Récords personales (nueva).**
+    - Tu mejor partido en puntos, rebotes, asistencias, robos, tapones y triples, con rival y año.
+    - Aviso en el buzón cuando se bate uno de 5 o más.
