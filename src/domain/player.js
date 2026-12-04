@@ -99,6 +99,8 @@
     if (p.gearAttrs) for (const [k, v] of Object.entries(p.gearAttrs)) if (attrs[k] != null) attrs[k] = clamp(attrs[k] + v, 1, 99);
     // Talentos (RPG): los tuyos como jugador y los del entrenador para toda su plantilla.
     if (p.rpgAttrs) for (const [k, v] of Object.entries(p.rpgAttrs)) if (attrs[k] != null) attrs[k] = clamp(attrs[k] + v, 1, 99);
+    // Carrera+ (dinastía, plan de entrenamiento, forma, ambiente…): ya llega con su tope conjunto.
+    if (p.plusAttrs) for (const [k, v] of Object.entries(p.plusAttrs)) if (attrs[k] != null) attrs[k] = clamp(attrs[k] + v, 1, 99);
     if (team) for (const [k, v] of Object.entries(team)) if (attrs[k] != null) attrs[k] = clamp(attrs[k] + v, 1, 99);
     return { id: p.id, name: p.name, pos: p.pos.includes('/') ? p.pos.split('/')[0] : p.pos, starter: !!starter, attrs, fatigue: p.fatigue || 0, fouls: 0, stats: null, onCourtTenths: 0 };
   }

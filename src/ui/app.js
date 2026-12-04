@@ -91,17 +91,17 @@
   // ===== Armazón tipo "Camino a la Leyenda": arranque, menú, modos, creación por pasos, cromo y barra inferior =====
   const PRIMARY_TABS = ['career', 'life', 'league', 'more'];
   // Orden de navegación para que el panel entre desde el lado correcto al cambiar de pestaña.
-  const TAB_ORDER = ['career', 'life', 'talents', 'gear', 'stats', 'train', 'offcourt', 'trophies', 'league', 'movements', 'more', 'editor', 'market', 'club', 'shop', 'look', 'national', 'moments', 'history', 'guide', 'world', 'match', 'save', 'settings', 'lab', 'arcade'];
+  const TAB_ORDER = ['career', 'life', 'talents', 'gear', 'stats', 'train', 'offcourt', 'trophies', 'plus', 'league', 'movements', 'more', 'editor', 'market', 'club', 'shop', 'look', 'national', 'moments', 'history', 'guide', 'world', 'match', 'save', 'settings', 'lab', 'arcade'];
   function tabDir(from, to) {
     const a = TAB_ORDER.indexOf(from), b = TAB_ORDER.indexOf(to);
     if (a < 0 || b < 0 || a === b) return 'fwd';
     return b > a ? 'fwd' : 'back';
   }
-  const SECONDARY_TABS = ['jugada', 'match', 'world', 'save', 'lab', 'settings', 'arcade', 'guide', 'history', 'shop', 'look', 'club', 'national', 'editor', 'moments', 'market', 'talents', 'gear', 'stats', 'train', 'offcourt', 'trophies'];
+  const SECONDARY_TABS = ['jugada', 'match', 'world', 'save', 'lab', 'settings', 'arcade', 'guide', 'history', 'shop', 'look', 'club', 'national', 'editor', 'moments', 'market', 'talents', 'gear', 'stats', 'train', 'offcourt', 'trophies', 'plus'];
   // A dónde vuelve «‹ Atrás» (y el botón atrás del móvil) desde cada pantalla secundaria.
-  const PARENT = { lab: 'settings', world: 'settings', arcade: 'train', talents: 'life', gear: 'life', stats: 'life', train: 'life', offcourt: 'life', trophies: 'life', look: 'life', shop: 'gear' };
+  const PARENT = { lab: 'settings', world: 'settings', arcade: 'train', talents: 'life', gear: 'life', stats: 'life', train: 'life', offcourt: 'life', trophies: 'life', plus: 'life', look: 'life', shop: 'gear' };
   const parentOf = tab => PARENT[tab] || 'more';
-  const LIFE_TABS = ['arcade', 'talents', 'gear', 'stats', 'train', 'offcourt', 'trophies', 'look', 'shop'];
+  const LIFE_TABS = ['arcade', 'talents', 'gear', 'stats', 'train', 'offcourt', 'trophies', 'plus', 'look', 'shop'];
   const NATIONS = Array.from(new Set(['ES', 'US', 'FR', 'DE', 'IT', 'TR', 'GR', 'AR', 'BR', 'AU', 'CA', 'LT', 'RS', 'CN', 'JP', 'KR', 'PH', 'ZA', 'NG', 'SN', 'MX', 'PL', 'HR', 'CZ', 'BE', 'NL', 'PT', 'HU', 'UY', 'VE', 'PR', 'NZ', 'EG', 'MA', 'ID', 'TW', 'LB'].concat(Object.keys(CAA.LeagueCatalog.COUNTRIES).filter(c => c !== 'AF' && c !== 'FJ'), ['FJ'])));
   const NUMBERS = [0, 3, 7, 8, 11, 13, 23, 24, 30, 33, 34, 77];
   const TALENT = { promise: 50, gem: 55, chosen: 60 };
@@ -184,7 +184,7 @@
       doc.getElementById('app').innerHTML = `${rail}<a class="skip-link" href="#panel">${t('a11y.skip')}</a>${confirm}${renderBoot()}${status}`;
     } else {
       const tab = state.tab;
-      const body = tab === 'career' ? renderHome() : tab === 'life' ? renderMe() : tab === 'talents' ? ui.renderTalents() : tab === 'gear' ? ui.renderGear() : tab === 'stats' ? ui.renderMeStats() : tab === 'train' ? ui.renderMeTrain() : tab === 'offcourt' ? ui.renderMeOffcourt() : tab === 'trophies' ? ui.renderMeTrophies() : tab === 'league' ? renderLeague() : tab === 'more' ? renderMore() : tab === 'jugada' ? renderJugadaCampaign() : tab === 'world' ? renderWorld() : tab === 'match' ? renderMatch() : tab === 'save' ? renderSave() : tab === 'lab' ? renderLab() : tab === 'arcade' ? renderArcade() : tab === 'guide' ? renderGuide() : tab === 'history' ? renderHistory() : tab === 'moments' ? renderMoments() : tab === 'editor' ? renderEditor() : tab === 'club' ? renderClub() : tab === 'market' ? renderMarket() : tab === 'national' ? renderNational() : tab === 'shop' ? renderShop() : tab === 'look' ? renderLook() : renderSettings();
+      const body = tab === 'career' ? renderHome() : tab === 'life' ? renderMe() : tab === 'talents' ? ui.renderTalents() : tab === 'gear' ? ui.renderGear() : tab === 'stats' ? ui.renderMeStats() : tab === 'train' ? ui.renderMeTrain() : tab === 'offcourt' ? ui.renderMeOffcourt() : tab === 'trophies' ? ui.renderMeTrophies() : tab === 'plus' ? ui.renderPlus() : tab === 'league' ? renderLeague() : tab === 'more' ? renderMore() : tab === 'jugada' ? renderJugadaCampaign() : tab === 'world' ? renderWorld() : tab === 'match' ? renderMatch() : tab === 'save' ? renderSave() : tab === 'lab' ? renderLab() : tab === 'arcade' ? renderArcade() : tab === 'guide' ? renderGuide() : tab === 'history' ? renderHistory() : tab === 'moments' ? renderMoments() : tab === 'editor' ? renderEditor() : tab === 'club' ? renderClub() : tab === 'market' ? renderMarket() : tab === 'national' ? renderNational() : tab === 'shop' ? renderShop() : tab === 'look' ? renderLook() : renderSettings();
       const sel = PRIMARY_TABS.includes(tab) ? tab : LIFE_TABS.includes(tab) ? 'life' : 'more';
       const icons = { career: CAA.Icons.svg('career'), life: CAA.Icons.svg('life'), league: CAA.Icons.svg('league'), more: CAA.Icons.svg('more') };
       doc.getElementById('app').innerHTML = `${rail}<a class="skip-link" href="#panel">${t('a11y.skip')}</a>${renderCromo()}
@@ -471,7 +471,7 @@
     get saveOptions() { return saveOptions; },
     get saveSettings() { return saveSettings; }
   };
-  for (const name of ["live","boot","home","me","league","era","more","viva","talents","gear","jugada","assist","arcade","matchlab","juice"]) Object.assign(ui, CAA.UIViews[name](ui));
+  for (const name of ["live","boot","home","me","league","era","more","viva","talents","gear","plus","jugada","assist","arcade","matchlab","juice"]) Object.assign(ui, CAA.UIViews[name](ui));
   const { drawLive3d, pbStart, pbStop, renderBoot, renderHome, renderActionBar, deadlineClock, drawPet, drawScene, drawAvatar, renderCromo, renderMe, paintParrot, renderShop, renderLook, renderLeague, renderWorld, renderNational, eraYearNow, eraIndexUpdate, renderSave, renderLab, matchKeys, renderMatch, renderGuide, renderHistory, renderClub, renderMarket, renderEditor, renderMoments, renderMore, renderSettings, renderJugadaCampaign, renderJm, jmAfterRender, jmActButton, renderRate, rateTick, armReminders, coachStep, maybeStartCoach, coachFinish, renderCoach, placeCoach, renderArcade, arcadeRelease, arcadeSync, heroRelease, heroDraw, drawMatchFrame, syncAnimation, juiceDiff, tabEnter, runJuice } = ui;
   // Acciones por módulos (src/ui/actions/*.js): nombres exactos primero, después los patrones en su orden.
   const ACTIONS = { exact: {}, patterns: [] };

@@ -157,6 +157,12 @@
           result = { state: CAA.Career.serialize(state), summary: CAA.Career.summary(state), gear };
           break;
         }
+        case 'career.plus': {
+          const state = CAA.Career.resume(msg.payload.state);
+          const plus = CAA.Career.plusOp(state, msg.payload.config || {});
+          result = { state: CAA.Career.serialize(state), summary: CAA.Career.summary(state), plus };
+          break;
+        }
         case 'career.pet': {
           const state = CAA.Career.resume(msg.payload.state);
           const pet = CAA.Career.petOp(state, msg.payload.config || {});

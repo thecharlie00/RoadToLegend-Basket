@@ -1,0 +1,89 @@
+'use strict';
+// Carrera+ (informe 44): motor común y bloques. Las pruebas corren en modo estricto (un fallo de bloque no se esconde).
+process.env.PLUS_STRICT = '1';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const Career = require('../src/domain/career.js');
+const Plus = require('../src/domain/plus-all.js');
+const Family = require('../src/domain/family.js');
+const ROOT = path.join(__dirname, '..');
+const LOCALES = ['es', 'en', 'fr', 'de', 'it'].map(l => [l, JSON.parse(fs.readFileSync(path.join(ROOT, 'src/locales/' + l + '.json'), 'utf8'))]);
+
+function play(s, weeks, act) { for (let w = 0; w < weeks; w++) { if (s.careerOver || (s.retirement && s.retirement.pending)) break; if (s.life.pendingEvent) Career.chooseEvent(s, 'a'); Career.advanceWeek(s, act || { type: 'play' }); } return s; }
+// Todas las claves que pinta la vista genérica existen en los cinco idiomas (incluidos los valores enumerados).
+function keysOf(view) {
+  const out = new Set();
+  const add = (k, v, tr) => { out.add('plus.' + k); for (const [name, pre] of Object.entries(tr || {})) if (v && v[name] != null && v[name] !== '' && pre !== 'attr') out.add('plus.' + pre + '.' + v[name]); };
+  for (const b of view.blocks) {
+    out.add('plus.block.' + b.id);
+    for (const c of b.cards) {
+      out.add('plus.' + c.k + '.t'); add(c.k + '.t', c.v, c.tr); if (c.s) add(c.s, c.sv, c.tr);
+      for (const r of (c.rows || []).concat(c.list || [])) add(r.k, r.v, r.tr || c.tr);
+      for (const a of c.acts || []) add(a.k, a.v, a.tr || c.tr);
+    }
+  }
+  return [...out].filter(k => !k.endsWith('.t.t'));
+}
+function assertKeys(view) {
+  for (const k of keysOf(view)) for (const [l, d] of LOCALES) assert.ok(typeof d[k] === 'string' && d[k].length, 'missing ' + l + ' ' + k);
+}
+module.exports = { play, keysOf, assertKeys };
+
+test('Carrera+ registry: every block registered, deterministic, serialisable and with translated cards', () => {
+  assert.ok(Plus.BLOCKS.length >= 1);
+  const run = () => play(Career.createCareer({ seed: 'plus-a', mode: 'player' }), 40);
+  const a = run(), b = run();
+  assert.deepEqual(a.plus, b.plus);
+  assert.ok(Career.validate(Career.resume(Career.serialize(a))).ok);
+  const v = Career.summary(a).plus;
+  assert.ok(v.blocks.length >= 1);
+  assertKeys(v);
+  for (const [l, d] of LOCALES) for (const k of ['plus.title', 'plus.desc', 'plus.hubSub', 'plus.mods', 'plus.empty']) assert.ok(d[k], l + ' ' + k);
+  assert.throws(() => Career.plusOp(a, { op: 'nope.x' }), /unknown plus op/);
+});
+
+test('Carrera+ modifiers reach the match engine with a joint cap', () => {
+  const s = Career.createCareer({ seed: 'plus-mods', mode: 'player' });
+  s.plus.dyn.genes = ['scorer', 'ice', 'winner', 'scorer', 'scorer', 'scorer'];
+  const m = Plus.applyMods(s);
+  assert.ok(m.player.tiroMedia <= Plus.MOD_CAP && m.player.tiroMedia >= 2);
+  const Player = require('../src/domain/player.js');
+  const base = Player.toMatchPlayer(Object.assign({}, s.player, { plusAttrs: null }), true, null).attrs.tiroMedia;
+  const boosted = Player.toMatchPlayer(s.player, true, null).attrs.tiroMedia;
+  assert.ok(boosted > base || base >= 99);
+});
+
+test('Block 1 · dynasties: heir keeps the surname, inherits genes, fame and pressure; mentor, trophies, records and club dynasty', () => {
+  const s = play(Career.createCareer({ seed: 'plus-dyn', mode: 'player' }), 70);
+  const f = Family.ensure(s); Family.addChild(s, { bornYear: s.year - 18, gender: 'f' });
+  s.life.fame = 60; s.plus.dyn.lastFame = 60;
+  s.life.counters.titles = 2; s.player.career.seasons = 8;
+  s.retirement = { pending: true, legacy: Object.assign(Family.legacyOf(s), { seasons: 8, titles: 2, number: 23 }) };
+  const legendName = s.player.name;
+  Career.afterRetirement(s, { choice: 'heir', pos: 'PG' });
+  assert.equal(f.generation, 2);
+  assert.ok(s.player.name.endsWith(' ' + f.surname), s.player.name + ' / ' + f.surname);
+  assert.ok(s.plus.dyn.genes.length >= 2);
+  assert.ok(s.life.fame >= 18, 'inherits part of the fame');
+  assert.ok(s.plus.dyn.pressure > 0);
+  assert.ok(s.plus.dyn.jerseys.some(j => j.name === legendName && j.number === 23), 'retired jersey');
+  assert.ok(s.inbox.some(i => i.type === 'plus' && i.detail.k === 'dyn.heir'));
+  assert.ok(Object.keys(s.player.plusAttrs).length > 0, 'genes in the match');
+  // Mentor una vez por temporada; sube atributos poco a poco.
+  Career.plusOp(s, { op: 'dyn.mentor', focus: 'shoot' });
+  assert.throws(() => Career.plusOp(s, { op: 'dyn.mentor', focus: 'play' }), /already/);
+  const before = s.player.attrs.tiroTriple; play(s, 12);
+  assert.ok(s.player.attrs.tiroTriple >= before);
+  assert.ok(s.plus.dyn.mentor.gained.tiroTriple >= 1 || s.player.attrs.tiroTriple >= 99);
+  const v = Career.summary(s).plus; assertKeys(v);
+  const dyn = v.blocks.find(b => b.id === 'dyn');
+  for (const k of ['dyn.score', 'dyn.tree', 'dyn.genes', 'dyn.mentor', 'dyn.trophies', 'dyn.club']) assert.ok(dyn.cards.some(c => c.k === k), k);
+  // Dinastía de club: tres títulos seguidos.
+  const D = s.plus.dyn; D.streak = 2; D.seen.titles = s.life.counters.titles; s.life.counters.titles++;
+  Plus.season(s, {});
+  assert.equal(D.dynasty, true);
+  assert.ok(s.season.clubs.filter(c => c.id !== s.clubId && c.plusTeam).length >= 1, 'rivals strengthen');
+  assert.ok(D.trophies.some(t => t.k === 'title'));
+});

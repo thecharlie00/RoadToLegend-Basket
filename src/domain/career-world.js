@@ -101,6 +101,7 @@
       const r = state.retirement;
       if (!r || !r.pending) throw new Error('no retirement pending');
       const f = Family.ensure(state), legend = r.legacy;
+      if (CAA.Plus) CAA.Plus.event(state, 'retire', { legend });
       const club = clubOf(state);
       if (config.choice === 'coach') {
         f.legends.push(Object.assign({}, legend, { becameCoach: true }));
@@ -137,6 +138,7 @@
         state.inbox.push({ type: 'heir', week: 0, detail: { legend: legend.name, club: homeClub.name } });
         if (state.era) { eraApply(state, false); eraLegends(state); }
         const life = Content.ensureLife(state); life.pendingEvent = null; life.lastOutcome = null;
+        if (CAA.Plus) CAA.Plus.event(state, 'heir', { legend });
       } else {
         f.legends.push(legend);
         state.careerOver = true;

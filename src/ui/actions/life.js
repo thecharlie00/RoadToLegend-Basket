@@ -92,6 +92,14 @@
     exact["arcade-cancel"] = async (name, el) => {
       const res = await ui.worker.send('career.arcade', { state: state.career.state, cancel: true }); await acceptCareer(res); state.arcade = null; if (state.tab === 'arcade') state.tab = 'train';
     };
+    exact["plus-block"] = async (name, el) => { state.plusBlock = el.dataset.block; };
+    exact["plus-op"] = async (name, el) => {
+      if (!state.career.state) throw new Error(t('career.empty'));
+      let args = {}; try { args = JSON.parse(el.dataset.args || '{}'); } catch (_) {}
+      const r = await ui.worker.send('career.plus', { state: state.career.state, config: Object.assign({}, args, { op: el.dataset.op }) });
+      await acceptCareer(r);
+      haptic('select');
+    };
     exact["pet-cat"] = async (name, el) => { state.petCat = el.dataset.cat === 'tricks' ? 'tricks' : 'style'; };
     exact["pet-vol"] = async (name, el) => { if (CAA.PetAudio) { CAA.PetAudio.volume(+el.dataset.vol); CAA.PetAudio.fx('pop'); } };
     // La mascota vive en tiempo real: sus acciones se aplican aquí mismo (sin ir al worker), para que premiar un truco

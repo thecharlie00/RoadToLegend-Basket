@@ -243,6 +243,16 @@
       "worker": true
     },
     {
+      "id": "plus",
+      "path": "src/domain/plus.js",
+      "worker": true
+    },
+    {
+      "id": "plus-dynasty",
+      "path": "src/domain/plus-dynasty.js",
+      "worker": true
+    },
+    {
       "id": "career",
       "path": "src/domain/career.js",
       "worker": true
@@ -435,6 +445,11 @@
     {
       "id": "view-gear",
       "path": "src/ui/views/gear.js",
+      "worker": false
+    },
+    {
+      "id": "view-plus",
+      "path": "src/ui/views/plus.js",
       "worker": false
     },
     {

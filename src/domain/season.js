@@ -128,9 +128,10 @@
 
   // Bonus de equipo del entrenador: talentos (coachAttrs) + equipamiento (gearTeam).
   function teamBonus(club) {
-    if (!club.coachAttrs && !club.gearTeam) return null;
+    if (!club.coachAttrs && !club.gearTeam && !club.plusTeam) return null;
     const out = Object.assign({}, club.coachAttrs || {});
     for (const [k, v] of Object.entries(club.gearTeam || {})) out[k] = (out[k] || 0) + v;
+    for (const [k, v] of Object.entries(club.plusTeam || {})) out[k] = (out[k] || 0) + v;
     return out;
   }
   function clubToMatchTeam(club, starterIds) {

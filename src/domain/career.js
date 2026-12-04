@@ -30,6 +30,7 @@
   const Cup = CAA.Cup || (typeof require === 'function' ? require('./cup.js') : null);
   const Social = CAA.Social || (typeof require === 'function' ? require('./social.js') : null);
   const Viva = CAA.Viva || (typeof require === 'function' ? require('./viva.js') : null);
+  const Plus = CAA.Plus && CAA.Plus.BLOCKS.length ? CAA.Plus : (typeof require === 'function' ? require('./plus-all.js') : CAA.Plus);
 
   const MODES = ['player', 'coach'];
   const ROUTES = ['eu-academy', 'na-draft', 'na-undrafted', 'world'];
@@ -143,6 +144,7 @@
     if (config.quick) state.quick = 10;
     if (state.era) { if (!Eras.available(Season.LEAGUES[leagueId], eraYear)) throw new Error('league not founded yet'); eraApply(state, false); eraLegends(state); }
     if (!config.quick && !config.eraYear) try { World.summer(state); } catch (_) { /* el torneo de verano nunca bloquea una carrera nueva */ }
+    Plus.ensure(state); Plus.applyMods(state);
     return state;
   }
   function record(state, event) {
@@ -266,7 +268,8 @@
     if (mine) { const myIdx = mine.teams.findIndex(t => t.id === state.clubId); if (mine.winner === myIdx) { lc.totalWins = (lc.totalWins || 0) + 1; if (state.season.playoffs) lc.playoffWins = (lc.playoffWins || 0) + 1; } }
     if (state.coach && mine) lc.coachGames = (lc.coachGames || 0) + 1;
     chronicle(state, played, mine);
-    if (mine) { const entry = StatsBook.track(state, mine); Rpg.gameXp(state, entry); Gear.afterGame(state, entry); }
+    let entry = null;
+    if (mine) { entry = StatsBook.track(state, mine); Rpg.gameXp(state, entry); Gear.afterGame(state, entry); }
     Rpg.refresh(state);
     Viva.afterWeek(state);
     if (state.coach) { coachWeek(state, rng); Rpg.coachWeek(state, rng, Player); }
@@ -278,6 +281,9 @@
     Gear.ensure(state); Gear.weekTick(state);
     const famWeek = Family.weekTick(state, state._lastAction);
     if (famWeek && famWeek.mood) Content.applyEffects(state, { morale: famWeek.mood });
+    // Carrera+ (informe 44): dinastías, entrenamiento, vida, club… y los modificadores del próximo partido.
+    if (entry) Plus.game(state, { entry, won: !!entry.won, mine });
+    Plus.week(state, { act: state._lastAction || { type: 'play' }, entry });
     Content.maybeEvent(state, rng);
     Content.evaluateAchievements(state);
     Content.press(state);
@@ -495,6 +501,7 @@
     const played = [state.history[state.history.length - 1].leagueId, other && other.leagueId];
     state.world = { year: state.year - 1, champions: Object.keys(Season.LEAGUES).filter(id => !played.includes(id) && (!state.era || Eras.available(Season.LEAGUES[id], state.year - 1))).map(id => Season.quickChampion(id, state.seed + ':world:' + state.year)) };
     if (other) state.world.champions.unshift({ leagueId: other.leagueId, club: other.clubsById[other.champion || (other.playoffs && other.playoffs.champion) || Season.standings(other.clubs)[0].id].name });
+    Plus.season(state, { champion: season.champion });
     state.week = 0;
     state.live = null;
     record(state, { type: 'seasonEnd', year: state.year - 1, champion: season.champion });
@@ -555,6 +562,7 @@
   };
   for (const name of ["life","world","club","view"]) Object.assign(K, CAA.CareerParts[name](K));
   const { chooseEvent, buyItem, equipItem, beginPractice, resolvePractice, cancelPractice, petOp, gearOp, arcadeChallenges, CONTEST_TYPES, arcadeStart, arcadeFinish, arcadeCancel, practice, nextGuide, familySetup, eraApply, eraLegends, heirLeague, moveTo, worldOffers, afterRetirement, exploreCrossing, signOffer, requestTrade, tradeChance, refillRosters, applyEdits, editOp, simSeason, simToDecision, clubOp, worldOp, marketOp, TACTICS, coachSet, coachWeek, summary, validate } = K;
-  CAA.Career = { worldOp, MODES, ROUTES, CHALLENGES, arcadeChallenges, CONTEST_TYPES, gearOp, clubOp, marketOp, editOp, simSeason, simToDecision, requestTrade, tradeChance, moveTo, heirLeague, createCareer, advanceWeek, liveStart, liveAdvance, currentGame, dismissSummary, coachSet, TACTICS, familySetup, afterRetirement, arcadeStart, arcadeFinish, arcadeCancel, petOp, chooseEvent, buyItem, equipItem, beginPractice, resolvePractice, cancelPractice, practice, nextGuide, exploreCrossing, signOffer, summary, validate, serialize, resume };
+  function plusOp(state, config) { const out = Plus.op(state, config); record(state, { type: 'plus', op: String(config.op || '') }); Content.evaluateAchievements(state); return out; }
+  CAA.Career = { plusOp, worldOp, MODES, ROUTES, CHALLENGES, arcadeChallenges, CONTEST_TYPES, gearOp, clubOp, marketOp, editOp, simSeason, simToDecision, requestTrade, tradeChance, moveTo, heirLeague, createCareer, advanceWeek, liveStart, liveAdvance, currentGame, dismissSummary, coachSet, TACTICS, familySetup, afterRetirement, arcadeStart, arcadeFinish, arcadeCancel, petOp, chooseEvent, buyItem, equipItem, beginPractice, resolvePractice, cancelPractice, practice, nextGuide, exploreCrossing, signOffer, summary, validate, serialize, resume };
   if (typeof module !== 'undefined' && module.exports) module.exports = CAA.Career;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

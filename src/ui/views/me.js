@@ -219,6 +219,7 @@
         row('train', p ? 'three' : 'ball', t(p ? 'me.hub.train' : 'arcade.title'), t(p ? 'me.hub.trainSub' : 'me.hub.minisSub'), pend ? t('me.hub.pending') : ''),
         row('offcourt', 'home', t('me.hub.life'), lifeSub, ''),
         row('trophies', 'trophy', t('me.trophies'), t('me.hub.trophiesSub', { n: P.unlocked, total: P.total }), ''),
+        row('plus', 'star', t('plus.title'), t('plus.hubSub'), ''),
         row('look', 'palette', t('more.look'), t('me.hub.lookSub'), '')
       ].join('');
       // El vestidor va con sus iconos de vóxeles (como en el fútbol); el resto, como un índice.
