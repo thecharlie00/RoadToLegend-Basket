@@ -273,3 +273,25 @@ test('Block 8 · style: combo celebration, tattoos and era hair unlocks, retro j
   S.finals.push({ y: 2026, replay: { schemaVersion: 1, events: [] } }); Career.plusOp(s, { op: 'style.watch', i: S.finals.length - 1 });
   assertKeys(Career.summary(s).plus);
 });
+
+test('Block 9 · rhythm: calendar, hidden achievements, league records, career challenge, hardcore, generous daily streak, wrap-up, club legend, locker diary', () => {
+  const s = Career.createCareer({ seed: 'plus-meta', mode: 'player' });
+  Career.plusOp(s, { op: 'meta.hardcore' });
+  Career.plusOp(s, { op: 'meta.challenge', id: 'oneClub' });
+  assert.throws(() => Career.plusOp(s, { op: 'meta.challenge', id: 'scorer' }), /already/);
+  const d0 = new Date(2026, 11, 1, 10).getTime(), D = 86400000;
+  assert.equal(Career.plusOp(s, { op: 'meta.checkin', now: d0 }).n, 1);
+  assert.throws(() => Career.plusOp(s, { op: 'meta.checkin', now: d0 + 3600e3 }), /already/);
+  assert.equal(Career.plusOp(s, { op: 'meta.checkin', now: d0 + D }).n, 2);
+  assert.equal(Career.plusOp(s, { op: 'meta.checkin', now: d0 + 2 * D }).n, 3);
+  assert.equal(Career.plusOp(s, { op: 'meta.checkin', now: d0 + 4 * D }).n, 3, 'one missed day costs one, not all');
+  play(s, 60);
+  const M = s.plus.meta;
+  assert.equal(M.hardcore, true);
+  assert.ok(M.done.christmas >= 2026);
+  assert.ok(M.wrapped.length >= 1);
+  assert.ok(M.locker.length >= 1);
+  assert.ok(Object.values(M.records).some(r => r.game > 0));
+  assert.throws(() => Career.plusOp(s, { op: 'meta.hardcore' }), /start/);
+  assertKeys(Career.summary(s).plus);
+});

@@ -409,3 +409,34 @@ Partía del aspecto (piel, 14 peinados, barba, 9 celebraciones), el vestidor con
     - De cada partido, tu acción más difícil: triple, mate (bandeja difícil en la zona restringida) o tapón.
     - Se prefieren las del último cuarto y las de menor probabilidad. Guarda las 8 últimas.
 85. **Modo cine (nueva).** Al ganar la liga se guarda la repetición de la final (las 3 últimas); «Revivir» la abre en el visor de partidos.
+
+## Bloque 9 · Ritmo y retención (`plus-meta.js` + `reminders.js`)
+Partía de los logros, la Temporada Viva (foco de jornada y crónicas), los recordatorios locales opcionales de Android y los Momentos.
+
+86. **Calendario de eventos (nueva).** Cada temporada, por semanas de juego:
+
+    | Semana | Evento | Efecto |
+    |---|---|---|
+    | 15 | Partido de Navidad | fama +1, afición +1 |
+    | 17 | Año Nuevo | moral +2 |
+    | 26 | Fiesta de primavera | afición +1 |
+    | 33 | Último partido en casa | fama +1 |
+
+    - Todos avisan en el buzón.
+87. **Logros ocultos (nueva).**
+    - Ocho, con pistas crípticas: 33 puntos exactos, ganar por un punto, 7 triples, ganar sin anotar, dos mascotas, la mansión, gira y vacaciones, tercera generación.
+    - Cada uno da 10 de estilo.
+88. **Récords de la liga (nueva).**
+    - Tu mejor partido y tu mejor media de temporada en cada liga.
+    - Se comparan con un récord histórico de diseño estable por liga: 44–57 puntos en un partido y 24–31 de media.
+    - Aviso si lo superas.
+89. **Desafíos de carrera (nueva).** Uno opcional por carrera: un solo club 5 temporadas, una temporada sin descansar o 20 puntos de media. Al cumplirlo: fama +5 y estilo +30.
+90. **Modo hardcore (nueva).** Solo al empezar e irreversible: carga +3 por semana y durabilidad −1. No hay recarga que bloquear porque el guardado ya es automático.
+91. **Racha diaria generosa (nueva).**
+    - Recompensa de estilo de 3 + días seguidos (máximo 20).
+    - Cada día perdido resta 1 a la racha en vez de ponerla a cero.
+    - Se guarda la mejor racha.
+92. **Resumen anual (nueva).** Al cerrar cada temporada: partidos, victorias y derrotas, puntos por partido, mejor partido y dinero ganado. Guarda los 10 últimos.
+93. **Comparador con la leyenda del club (nueva).** Leyenda ficticia y estable por club (nombre generado, 3.000–12.000 puntos, 8–16 temporadas), con tu porcentaje de su total. Sin personas reales.
+94. **Diario del vestuario (nueva).** Una anécdota cada dos semanas con nombres de tus compañeros: bromas, música, cumpleaños, cartas, discurso, comida, novatada o vídeo.
+95. **Notificaciones locales (existían, `reminders.js`).** Se añade el aviso de la recompensa diaria a las 22 h, respetando las horas de silencio.

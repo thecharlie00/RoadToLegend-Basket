@@ -23,6 +23,8 @@
     const next = s.playoffs && !s.playoffs.done ? ['playoffs', {}] : s.next && s.next.opponent ? ['match', { team: s.next.opponent.name }] : ['season', {}];
     add(next[0], 24 * HOUR, t('rem.' + next[0] + 'Title', next[1]), t('rem.' + next[0] + 'Body', next[1]));
     add('back', 72 * HOUR, t('rem.backTitle'), t('rem.backBody'));
+    // Carrera+ (idea 95): la recompensa diaria, al día siguiente.
+    if (s.plus) add('daily', 22 * HOUR, t('rem.dailyTitle'), t('rem.dailyBody'));
     out.sort((a, b) => a.at - b.at);
     // Dos avisos casi a la vez molestan: se queda el primero.
     const kept = [];
